@@ -1,0 +1,195 @@
+"""Recorrido completo contra un Supabase local y un doble de OpenAI."""
+
+import os
+
+import httpx
+import pytest
+
+from pruebas.conftest import CLAVE_AUTOMATIZACION
+from pruebas.doble_openai import ANALISIS
+
+N8N = {"X-Clave-Automatizacion": CLAVE_AUTOMATIZACION}
+
+
+def capturar(api, cabecera, foto_jpg, audio_webm, **campos):
+    """Envía fotografía y voz."""
+    return api.post(
+        "/api/capturas/mixta", headers=cabecera, data=campos,
+        files={"fotografia": ("f.jpg", foto_jpg, "image/jpeg"), "audio": ("a.webm", audio_webm, "audio/webm")},
+    )
+
+
+def registrar_caso(api, analista, foto_jpg, audio_webm) -> dict:
+    """Captura, analiza y confirma. Devuelve la incidencia."""
+    captura = capturar(api, analista, foto_jpg, audio_webm).json()
+    analisis = api.post("/api/agente/analizar", headers=analista, json={"idCaptura": captura["id"]}).json()
+    respuesta = api.post("/api/incidencias", headers=analista, json={
+        "idAnalisis": analisis["id"], "tipoIncidencia": "pago_inconsistente", "nivelPrioridad": "alta",
+        "descripcion": analisis["resultado"]["resumen"],
+    })
+    assert respuesta.status_code == 201
+    return respuesta.json()
+
+
+def test_recorrido_completo(api, doble, analista, foto_jpg, audio_webm):
+    captura = capturar(api, analista, foto_jpg, audio_webm).json()
+    assert captura["codigoOrdenDetectado"] == "TZ-1026"
+    assert captura["repetida"] is False
+
+    # El mismo contenido no se procesa dos veces.
+    llamadas = len(doble.solicitudes)
+    repetida = capturar(api, analista, foto_jpg, audio_webm).json()
+    assert repetida["repetida"] is True and repetida["id"] == captura["id"]
+    assert len(doble.solicitudes) == llamadas
+
+    analisis = api.post("/api/agente/analizar", headers=analista, json={"idCaptura": captura["id"]}).json()
+    resultado = analisis["resultado"]
+    assert resultado["codigoOrden"] == "TZ-1026"
+    assert len(resultado["contradicciones"]) == 2  # monto y referencia
+    assert resultado["requiereRevisionHumana"] is True
+
+    # Antes de confirmar no existe ninguna incidencia.
+    assert api.get("/api/incidencias", headers=analista).json() == []
+    datos = {
+        "idAnalisis": analisis["id"], "tipoIncidencia": "pago_inconsistente", "nivelPrioridad": "alta",
+        "descripcion": "El comprobante no coincide.",
+    }
+    incidencia = api.post("/api/incidencias", headers=analista, json=datos).json()
+    assert api.post("/api/incidencias", headers=analista, json=datos).json()["id"] == incidencia["id"]
+    assert len(api.get("/api/incidencias", headers=analista).json()) == 1
+
+    detalle = api.get(f"/api/incidencias/{incidencia['id']}", headers=analista).json()
+    assert {e["tipoArchivo"] for e in detalle["evidencias"]} == {"fotografia", "audio"}
+    assert httpx.get(detalle["evidencias"][0]["enlaceTemporal"]).status_code == 200
+    recomendacion = detalle["recomendaciones"][0]
+
+    ruta = f"/api/recomendaciones/{recomendacion['id']}"
+    assert api.post(f"{ruta}/aprobar", headers=analista, json={"comentario": "De acuerdo"}).json()[
+        "estadoIncidencia"] == "en_seguimiento"
+    assert api.post(f"{ruta}/rechazar", headers=analista, json={"comentario": "Cambio"}).status_code == 409
+
+    sin_nota = api.patch(
+        f"/api/incidencias/{incidencia['id']}", headers=analista, json={"estadoIncidencia": "resuelta"})
+    assert sin_nota.status_code == 422
+    cerrada = api.patch(f"/api/incidencias/{incidencia['id']}", headers=analista,
+                        json={"estadoIncidencia": "resuelta", "nota": "Pagos confirmó la revisión."})
+    assert cerrada.json()["estadoIncidencia"] == "resuelta"
+
+    historial = api.get("/api/historial?codigoOrden=1026", headers=analista).json()
+    assert [h["tipoAccion"] for h in historial] == [
+        "incidencia_actualizada", "recomendacion_aprobada", "incidencia_registrada", "analisis_generado"]
+    assert historial[1]["nombrePersona"] == "analista"
+
+
+def test_rechazo_exige_motivo(api, doble, analista, foto_jpg, audio_webm):
+    incidencia = registrar_caso(api, analista, foto_jpg, audio_webm)
+    detalle = api.get(f"/api/incidencias/{incidencia['id']}", headers=analista).json()
+    ruta = f"/api/recomendaciones/{detalle['recomendaciones'][0]['id']}/rechazar"
+    assert api.post(ruta, headers=analista, json={"comentario": ""}).status_code == 422
+    respuesta = api.post(ruta, headers=analista, json={"comentario": "Ya se atendió"})
+    assert respuesta.json()["estadoIncidencia"] == "pendiente"
+
+
+def test_ordenes_y_alertas(api, analista):
+    ordenes = {o["codigoOrden"]: o for o in api.get("/api/ordenes", headers=analista).json()}
+    alertas = {c: [a["tipoIncidencia"] for a in o["alertas"]] for c, o in ordenes.items() if o["alertas"]}
+    assert alertas == {
+        "TZ-1024": ["orden_sin_repartidor"], "TZ-1025": ["entrega_retrasada"],
+        "TZ-1026": ["pago_pendiente"], "TZ-1028": ["pago_inconsistente"],
+    }
+    assert ordenes["TZ-1024"]["montoTotal"] == "1250.0" or ordenes["TZ-1024"]["montoTotal"] == "1250.00"
+    assert api.get("/api/ordenes/TZ-9999", headers=analista).status_code == 404
+    assert len(api.get("/api/ordenes?pais=Guatemala", headers=analista).json()) == 4
+
+
+def test_deteccion_no_duplica_y_permite_analizar(api, doble, analista):
+    assert api.post("/api/incidencias/detectar", headers=analista).json()["incidenciasCreadas"] == 4
+    assert api.post("/api/incidencias/detectar", headers=analista).json()["incidenciasCreadas"] == 0
+    urgente = api.get("/api/incidencias", headers=analista).json()[0]
+    doble.analisis = [{**ANALISIS, "tipo_incidencia": urgente["tipoIncidencia"]}]
+    api.post("/api/agente/analizar", headers=analista, json={"idIncidencia": urgente["id"]})
+    detalle = api.get(f"/api/incidencias/{urgente['id']}", headers=analista).json()
+    assert detalle["recomendaciones"][0]["estadoRecomendacion"] == "pendiente"
+    indicadores = api.get("/api/indicadores", headers=analista).json()
+    assert indicadores["incidenciasAbiertas"] == 4
+    assert indicadores["recomendacionesPendientes"] == 1
+
+
+def test_orden_inexistente_no_se_inventa(api, doble, analista, foto_jpg, audio_webm):
+    doble.transcripcion = "La orden TZ 9999 no llega."
+    doble.vision["codigos_orden_visibles"] = []
+    captura = capturar(api, analista, foto_jpg, audio_webm).json()
+    resultado = api.post(
+        "/api/agente/analizar", headers=analista, json={"idCaptura": captura["id"]}).json()["resultado"]
+    assert resultado["codigoOrden"] is None
+    assert "TZ-9999" in resultado["informacionVerificada"][0]["texto"]
+
+
+def test_respuesta_con_orden_inventada_se_reintenta(api, doble, analista):
+    falsa = {**ANALISIS, "analisis": "Igual que TZ-7777."}
+    doble.analisis = [falsa, ANALISIS]
+    assert api.post("/api/agente/analizar", headers=analista, json={"codigoOrden": "TZ-1028"}).status_code == 200
+    assert len(doble.solicitudes) == 2
+    doble.analisis = [falsa]
+    assert api.post("/api/agente/analizar", headers=analista, json={"codigoOrden": "TZ-1028"}).status_code == 502
+
+
+def test_fallo_de_openai_se_puede_reintentar(api, doble, analista, foto_jpg, audio_webm):
+    doble.codigo_http = 401
+    respuesta = capturar(api, analista, foto_jpg, audio_webm)
+    assert respuesta.status_code == 502 and "clave de OpenAI" in respuesta.json()["mensaje"]
+    doble.codigo_http = 200
+    assert capturar(api, analista, foto_jpg, audio_webm).json()["estadoCaptura"] == "procesada"
+
+
+def test_asistente_consulta_registros(api, doble, analista):
+    respuesta = api.post("/api/agente/consultar", headers=analista, json={
+        "mensajes": [{"autor": "persona", "texto": "¿Qué pasa con la TZ-1024?"}]}).json()
+    assert respuesta["consultasRealizadas"] == ["Orden TZ-1024"]
+    salida = doble.solicitudes[-1]["input"][-1]
+    assert "pendiente_asignacion" in salida["output"]
+
+
+def test_permisos(api, doble, lector, inactivo):
+    assert api.get("/api/ordenes").status_code == 401
+    assert api.get("/api/ordenes", headers={"Authorization": "Bearer falso"}).status_code == 401
+    assert api.get("/api/ordenes", headers=inactivo).status_code == 403
+    assert api.get("/api/ordenes", headers=lector).status_code == 200
+    assert api.post("/api/incidencias/detectar", headers=lector).status_code == 403
+    assert api.get("/api/automatizaciones/indicadores", headers=lector).status_code == 401
+
+
+def test_flujos_de_n8n(api, doble, analista, foto_jpg, audio_webm):
+    incidencia = registrar_caso(api, analista, foto_jpg, audio_webm)
+    ruta = f"/api/automatizaciones/incidencias/{incidencia['id']}"
+    assert api.get(ruta, headers=N8N).json()["notificadaEn"] is None
+    assert api.post(f"{ruta}/avisos/nueva_incidencia", headers=N8N).json() == {"entregado": True}
+    assert api.post(f"{ruta}/avisos/nueva_incidencia", headers=N8N).json() == {"entregado": False}
+    assert api.post(f"{ruta}/avisos/recordatorio", headers=N8N).json() == {"entregado": True}
+    assert api.post(f"{ruta}/avisos/recordatorio", headers=N8N).json() == {"entregado": False}
+    assert api.get("/api/automatizaciones/incidencias-sin-actualizacion", headers=N8N).json() == []
+    assert api.post("/api/automatizaciones/deteccion", headers=N8N).json()["incidenciasCreadas"] == 4
+    assert api.post("/api/automatizaciones/resumen", headers=N8N).json()["titular"]
+    assert api.post("/api/automatizaciones/retencion", headers=N8N).json() == {"archivosEliminados": 0}
+    assert api.get("/api/indicadores", headers=analista).json()["ultimoReporte"]["prioridades"] == ["TZ-1025"]
+    avisos = api.get("/api/notificaciones", headers=analista).json()
+    assert [a["tipoNotificacion"] for a in avisos] == ["resumen_operativo", "recordatorio", "nueva_incidencia"]
+    assert api.post("/api/notificaciones/leidas", headers=analista).status_code == 204
+    assert all(a["leidaEn"] for a in api.get("/api/notificaciones", headers=analista).json())
+
+
+@pytest.mark.parametrize("tabla", ["ordenes", "incidencias", "perfiles", "registro_acciones"])
+def test_rls_impide_acceso_directo(inactivo, analista, tabla):
+    """Con la clave pública no se escribe nunca y solo lee un perfil activo."""
+    url = f"{os.environ['SUPABASE_URL']}/rest/v1"
+    publica = {"apikey": os.environ["PRUEBAS_SUPABASE_CLAVE_PUBLICA"]}
+    assert httpx.get(f"{url}/{tabla}", headers=publica).status_code in (401, 403)
+    if tabla != "perfiles":
+        assert httpx.get(f"{url}/{tabla}", headers={**publica, **inactivo}).json() == []
+    escritura = httpx.post(f"{url}/{tabla}", headers={**publica, **analista}, json={})
+    assert escritura.status_code in (401, 403)
+    funcion = httpx.post(
+        f"{url}/rpc/decidir_recomendacion", headers={**publica, **analista},
+        json={"p_recomendacion_id": "00000000-0000-0000-0000-000000000000",
+              "p_usuario_id": "00000000-0000-0000-0000-000000000000", "p_decision": "aprobada", "p_comentario": ""})
+    assert funcion.status_code in (401, 403)

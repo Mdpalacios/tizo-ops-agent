@@ -1,0 +1,10 @@
+# Dependencias de producción (versiones fijadas para despliegues repetibles).
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+openai==3.75.0
+supabase==2.34.3
+httpx==0.28.1
+python-multipart==0.0.37
+pillow==13.0.0
