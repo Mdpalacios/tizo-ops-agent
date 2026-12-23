@@ -50,7 +50,7 @@ export default function PaginaAcceso() {
           Fotografía o dicta lo que pasa con una orden y recibe un análisis para decidir.
         </p>
       </div>
-      <form onSubmit={iniciarSesion} className="space-y-4">
+      <form method="post" onSubmit={iniciarSesion} className="space-y-4">
         <Campo etiqueta="Correo">
           <input name="correo" type="email" autoComplete="username" required className={clasesControl} />
         </Campo>
