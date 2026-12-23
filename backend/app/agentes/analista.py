@@ -3,10 +3,9 @@
 import json
 import logging
 
-from app.agentes.cliente_openai import pedir_estructurado
+from app.agentes.cliente_claude import pedir_estructurado
 from app.agentes.contexto import ContextoCaso
 from app.agentes.instrucciones import INSTRUCCIONES_ANALISIS
-from app.configuracion import obtener_configuracion
 from app.errores import ServicioIaNoDisponible
 from app.esquemas.ia import RespuestaAnalisis, ResultadoAnalisis
 from app.reglas.salvaguardas import RespuestaNoFiable, aplicar_salvaguardas
@@ -25,8 +24,7 @@ def analizar_caso(contexto: ContextoCaso) -> ResultadoAnalisis:
     correccion = ""
     for _ in range(INTENTOS):
         respuesta = pedir_estructurado(
-            obtener_configuracion().openai_modelo_texto, INSTRUCCIONES_ANALISIS + correccion,
-            entrada, RespuestaAnalisis, esfuerzo="medium",
+            INSTRUCCIONES_ANALISIS + correccion, entrada, RespuestaAnalisis, esfuerzo="medium",
         )
         try:
             return aplicar_salvaguardas(

@@ -1,4 +1,4 @@
-"""Recorrido completo contra un Supabase local y un doble de OpenAI."""
+"""Recorrido completo contra un Supabase local y un doble de Claude."""
 
 import os
 
@@ -6,22 +6,23 @@ import httpx
 import pytest
 
 from pruebas.conftest import CLAVE_AUTOMATIZACION
-from pruebas.doble_openai import ANALISIS
+from pruebas.doble_claude import ANALISIS
 
+DESCRIPCION = "La orden TZ 1026. El cliente dice que ya pagó."
 N8N = {"X-Clave-Automatizacion": CLAVE_AUTOMATIZACION}
 
 
-def capturar(api, cabecera, foto_jpg, audio_webm, **campos):
-    """Envía fotografía y voz."""
+def capturar(api, cabecera, foto_jpg, descripcion=DESCRIPCION):
+    """Envía fotografía y descripción."""
     return api.post(
-        "/api/capturas/mixta", headers=cabecera, data=campos,
-        files={"fotografia": ("f.jpg", foto_jpg, "image/jpeg"), "audio": ("a.webm", audio_webm, "audio/webm")},
+        "/api/capturas", headers=cabecera, data={"descripcionOperador": descripcion},
+        files={"fotografia": ("f.jpg", foto_jpg, "image/jpeg")},
     )
 
 
-def registrar_caso(api, analista, foto_jpg, audio_webm) -> dict:
+def registrar_caso(api, analista, foto_jpg) -> dict:
     """Captura, analiza y confirma. Devuelve la incidencia."""
-    captura = capturar(api, analista, foto_jpg, audio_webm).json()
+    captura = capturar(api, analista, foto_jpg).json()
     analisis = api.post("/api/agente/analizar", headers=analista, json={"idCaptura": captura["id"]}).json()
     respuesta = api.post("/api/incidencias", headers=analista, json={
         "idAnalisis": analisis["id"], "tipoIncidencia": "pago_inconsistente", "nivelPrioridad": "alta",
@@ -31,14 +32,14 @@ def registrar_caso(api, analista, foto_jpg, audio_webm) -> dict:
     return respuesta.json()
 
 
-def test_recorrido_completo(api, doble, analista, foto_jpg, audio_webm):
-    captura = capturar(api, analista, foto_jpg, audio_webm).json()
+def test_recorrido_completo(api, doble, analista, foto_jpg):
+    captura = capturar(api, analista, foto_jpg).json()
     assert captura["codigoOrdenDetectado"] == "TZ-1026"
     assert captura["repetida"] is False
 
     # El mismo contenido no se procesa dos veces.
     llamadas = len(doble.solicitudes)
-    repetida = capturar(api, analista, foto_jpg, audio_webm).json()
+    repetida = capturar(api, analista, foto_jpg).json()
     assert repetida["repetida"] is True and repetida["id"] == captura["id"]
     assert len(doble.solicitudes) == llamadas
 
@@ -59,7 +60,8 @@ def test_recorrido_completo(api, doble, analista, foto_jpg, audio_webm):
     assert len(api.get("/api/incidencias", headers=analista).json()) == 1
 
     detalle = api.get(f"/api/incidencias/{incidencia['id']}", headers=analista).json()
-    assert {e["tipoArchivo"] for e in detalle["evidencias"]} == {"fotografia", "audio"}
+    assert {e["tipoArchivo"] for e in detalle["evidencias"]} == {"fotografia"}
+    assert detalle["captura"]["descripcionOperador"] == DESCRIPCION
     assert httpx.get(detalle["evidencias"][0]["enlaceTemporal"]).status_code == 200
     recomendacion = detalle["recomendaciones"][0]
 
@@ -81,8 +83,8 @@ def test_recorrido_completo(api, doble, analista, foto_jpg, audio_webm):
     assert historial[1]["nombrePersona"] == "analista"
 
 
-def test_rechazo_exige_motivo(api, doble, analista, foto_jpg, audio_webm):
-    incidencia = registrar_caso(api, analista, foto_jpg, audio_webm)
+def test_rechazo_exige_motivo(api, doble, analista, foto_jpg):
+    incidencia = registrar_caso(api, analista, foto_jpg)
     detalle = api.get(f"/api/incidencias/{incidencia['id']}", headers=analista).json()
     ruta = f"/api/recomendaciones/{detalle['recomendaciones'][0]['id']}/rechazar"
     assert api.post(ruta, headers=analista, json={"comentario": ""}).status_code == 422
@@ -115,10 +117,9 @@ def test_deteccion_no_duplica_y_permite_analizar(api, doble, analista):
     assert indicadores["recomendacionesPendientes"] == 1
 
 
-def test_orden_inexistente_no_se_inventa(api, doble, analista, foto_jpg, audio_webm):
-    doble.transcripcion = "La orden TZ 9999 no llega."
+def test_orden_inexistente_no_se_inventa(api, doble, analista, foto_jpg):
     doble.vision["codigos_orden_visibles"] = []
-    captura = capturar(api, analista, foto_jpg, audio_webm).json()
+    captura = capturar(api, analista, foto_jpg, "La orden TZ 9999 no llega.").json()
     resultado = api.post(
         "/api/agente/analizar", headers=analista, json={"idCaptura": captura["id"]}).json()["resultado"]
     assert resultado["codigoOrden"] is None
@@ -134,20 +135,33 @@ def test_respuesta_con_orden_inventada_se_reintenta(api, doble, analista):
     assert api.post("/api/agente/analizar", headers=analista, json={"codigoOrden": "TZ-1028"}).status_code == 502
 
 
-def test_fallo_de_openai_se_puede_reintentar(api, doble, analista, foto_jpg, audio_webm):
+def test_fallo_de_claude_se_puede_reintentar(api, doble, analista, foto_jpg):
     doble.codigo_http = 401
-    respuesta = capturar(api, analista, foto_jpg, audio_webm)
-    assert respuesta.status_code == 502 and "clave de OpenAI" in respuesta.json()["mensaje"]
+    respuesta = capturar(api, analista, foto_jpg)
+    assert respuesta.status_code == 502 and "clave de Claude" in respuesta.json()["mensaje"]
     doble.codigo_http = 200
-    assert capturar(api, analista, foto_jpg, audio_webm).json()["estadoCaptura"] == "procesada"
+    assert capturar(api, analista, foto_jpg).json()["estadoCaptura"] == "procesada"
+
+
+def test_respuesta_rechazada_no_se_guarda(api, doble, analista):
+    doble.motivo = "refusal"
+    respuesta = api.post("/api/agente/analizar", headers=analista, json={"codigoOrden": "TZ-1028"})
+    assert respuesta.status_code == 502
+
+
+def test_captura_solo_con_texto(api, doble, analista):
+    captura = api.post("/api/capturas", headers=analista, data={"descripcionOperador": DESCRIPCION}).json()
+    assert captura["tipoCaptura"] == "texto" and captura["codigoOrdenDetectado"] == "TZ-1026"
+    assert doble.solicitudes == []
+    assert api.post("/api/capturas", headers=analista, data={"descripcionOperador": " "}).status_code == 400
 
 
 def test_asistente_consulta_registros(api, doble, analista):
     respuesta = api.post("/api/agente/consultar", headers=analista, json={
         "mensajes": [{"autor": "persona", "texto": "¿Qué pasa con la TZ-1024?"}]}).json()
     assert respuesta["consultasRealizadas"] == ["Orden TZ-1024"]
-    salida = doble.solicitudes[-1]["input"][-1]
-    assert "pendiente_asignacion" in salida["output"]
+    salida = doble.solicitudes[-1]["messages"][-1]["content"][0]
+    assert "pendiente_asignacion" in salida["content"]
 
 
 def test_permisos(api, doble, lector, inactivo):
@@ -159,8 +173,8 @@ def test_permisos(api, doble, lector, inactivo):
     assert api.get("/api/automatizaciones/indicadores", headers=lector).status_code == 401
 
 
-def test_flujos_de_n8n(api, doble, analista, foto_jpg, audio_webm):
-    incidencia = registrar_caso(api, analista, foto_jpg, audio_webm)
+def test_flujos_de_n8n(api, doble, analista, foto_jpg):
+    incidencia = registrar_caso(api, analista, foto_jpg)
     ruta = f"/api/automatizaciones/incidencias/{incidencia['id']}"
     assert api.get(ruta, headers=N8N).json()["notificadaEn"] is None
     assert api.post(f"{ruta}/avisos/nueva_incidencia", headers=N8N).json() == {"entregado": True}

@@ -131,12 +131,11 @@ CREATE TABLE public.capturas_operativas (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     usuario_id UUID NOT NULL REFERENCES public.perfiles (id),
     orden_id UUID REFERENCES public.ordenes (id) ON DELETE SET NULL,
-    tipo_captura TEXT NOT NULL CHECK (tipo_captura IN ('fotografia', 'voz', 'mixta')),
+    tipo_captura TEXT NOT NULL CHECK (tipo_captura IN ('fotografia', 'texto', 'mixta')),
     estado_captura TEXT NOT NULL DEFAULT 'procesando'
         CHECK (estado_captura IN ('procesando', 'procesada', 'error')),
     codigo_orden_detectado TEXT,
     descripcion_operador TEXT,
-    transcripcion_voz TEXT,
     -- Salida validada del modelo de visión (OCR y descripción).
     datos_fotografia JSONB,
     -- SHA-256 del contenido enviado: evita procesar dos veces lo mismo.
@@ -149,7 +148,7 @@ CREATE TABLE public.capturas_operativas (
 CREATE TABLE public.archivos_evidencia (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     captura_id UUID NOT NULL REFERENCES public.capturas_operativas (id) ON DELETE CASCADE,
-    tipo_archivo TEXT NOT NULL CHECK (tipo_archivo IN ('fotografia', 'audio')),
+    tipo_archivo TEXT NOT NULL CHECK (tipo_archivo = 'fotografia'),
     ruta_almacenamiento TEXT UNIQUE NOT NULL,
     tipo_mime TEXT NOT NULL,
     tamano_bytes INTEGER NOT NULL CHECK (tamano_bytes > 0),

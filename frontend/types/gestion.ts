@@ -23,12 +23,11 @@ export interface DatosFotografia {
 
 export interface Captura {
   id: string;
-  tipoCaptura: "fotografia" | "voz" | "mixta";
+  tipoCaptura: "fotografia" | "texto" | "mixta";
   estadoCaptura: string;
   codigoOrdenDetectado: string | null;
   codigosEnConflicto: string[];
   descripcionOperador: string | null;
-  transcripcionVoz: string | null;
   datosFotografia: DatosFotografia | null;
   repetida: boolean;
   idIncidencia: string | null;
@@ -105,7 +104,7 @@ export interface Recomendacion {
 }
 
 export interface Evidencia {
-  tipoArchivo: "fotografia" | "audio";
+  tipoArchivo: "fotografia";
   tipoMime: string;
   enlaceTemporal: string | null;
   creadoEn: string;

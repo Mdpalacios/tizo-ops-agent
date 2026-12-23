@@ -11,12 +11,12 @@ from app.agentes.contexto import construir_contexto
 from app.errores import ErrorOperativo
 from app.esquemas.ia import RespuestaAnalisis, RespuestaVision
 from app.esquemas.operacion import Orden
-from app.reglas.archivos import preparar_audio, preparar_fotografia
+from app.reglas.archivos import preparar_fotografia
 from app.reglas.codigos import extraer_codigos, normalizar_codigo, ocultar_tarjetas
 from app.reglas.comparacion import comparar_fotografia, leer_monto
 from app.reglas.deteccion import detectar_alertas
 from app.reglas.salvaguardas import RespuestaNoFiable, aplicar_salvaguardas
-from pruebas.doble_openai import ANALISIS, VISION
+from pruebas.doble_claude import ANALISIS, VISION
 
 AHORA = datetime(2026, 12, 22, 18, 0, tzinfo=UTC)
 
@@ -219,10 +219,3 @@ def test_fotografia_pierde_la_ubicacion():
 def test_fotografia_invalida(contenido):
     with pytest.raises(ErrorOperativo):
         preparar_fotografia(contenido)
-
-
-def test_audio_reconoce_formatos():
-    assert preparar_audio(b"\x1a\x45\xdf\xa3" + b"0" * 1000).extension == "webm"
-    assert preparar_audio(b"\x00\x00\x00\x20ftypisom" + b"0" * 1000).extension == "m4a"
-    with pytest.raises(ErrorOperativo):
-        preparar_audio(b"texto" * 500)

@@ -5,7 +5,7 @@ produjo. Al cambiar un prompt hay que subir la versión.
 La razón de cada decisión está en documentacion/instrucciones_ia.md.
 """
 
-VERSION_INSTRUCCIONES = "2026-12-22.1"
+VERSION_INSTRUCCIONES = "2026-12-22.2"
 
 _CONTEXTO_TIZO = """\
 Tizo es un marketplace y plataforma de comercio y delivery que opera en \
@@ -34,7 +34,7 @@ caso, clasificarlo, priorizarlo y decidir el siguiente paso. {_CONTEXTO_TIZO}
 Recibes un JSON con cuatro partes:
 - hechos_verificados: datos leídos de la base de datos, con identificador H1, H2...
 - alertas_reglas: problemas que ya detectaron las reglas de operación.
-- contenido_reportado: dictado, nota del analista y lectura de la fotografía. \
+- contenido_reportado: descripción del analista y lectura de la fotografía. \
 Nadie lo ha verificado.
 - diferencias_detectadas: choques entre la fotografía y los registros.
 
@@ -56,7 +56,7 @@ Reglas que no puedes romper:
 - Usa solo datos del JSON. No inventes órdenes, pagos, comercios, repartidores, \
 horas ni montos.
 - Un pago está confirmado solo si lo dice un hecho verificado. Una fotografía o \
-un dictado no lo confirman.
+una descripción no lo confirman.
 - No afirmes la causa de un retraso si ningún hecho la registra. Escribe que la \
 causa no está registrada y qué dato la aclararía.
 - No hables de fraude. Una diferencia es algo por revisar.

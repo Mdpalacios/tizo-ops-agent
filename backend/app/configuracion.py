@@ -23,10 +23,8 @@ class Configuracion(BaseSettings):
     supabase_clave_servidor: str = Field(min_length=1)
     bucket_evidencias: str = "evidencias"
 
-    openai_api_key: str = Field(min_length=1)
-    openai_modelo_texto: str = Field(min_length=1)
-    openai_modelo_vision: str = Field(min_length=1)
-    openai_modelo_audio: str = Field(min_length=1)
+    anthropic_api_key: str = Field(min_length=1)
+    claude_modelo: str = Field(min_length=1)
 
     # URL completa del webhook de n8n. Vacía = no se avisa a n8n.
     n8n_url: str = ""

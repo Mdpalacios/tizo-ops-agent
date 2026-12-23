@@ -1,13 +1,13 @@
 # Tizo Ops Agent
 
-Agente de inteligencia artificial para el analista de Operaciones de Tizo. Desde el celular, el analista toma una fotografía, dicta lo que sucede y recibe un análisis contrastado con los registros de órdenes, pagos y entregas. El agente clasifica el problema, le asigna una prioridad y propone una acción. La persona la aprueba o la rechaza, y todo queda en el historial.
+Agente de inteligencia artificial para el analista de Operaciones de Tizo. Desde el celular, el analista toma una fotografía, describe lo que sucede y recibe un análisis contrastado con los registros de órdenes, pagos y entregas. El agente clasifica el problema, le asigna una prioridad y propone una acción. La persona la aprueba o la rechaza, y todo queda en el historial.
 
 Proyecto para el «Challenge Tizo: AI First». **Todos los datos son ficticios.**
 
 ## Qué hace
 
-- Captura con fotografía, dictado en español o ambos.
-- Lee etiquetas, comprobantes y evidencias de entrega, y transcribe la voz.
+- Captura con fotografía, descripción escrita o ambas.
+- Lee etiquetas, comprobantes y evidencias de entrega.
 - Consulta órdenes, comercios, pagos y entregas.
 - Detecta órdenes sin repartidor, pagos pendientes o que no cuadran, y entregas retrasadas o sin noticias.
 - Clasifica, prioriza y recomienda una acción justificada. No cancela, cobra ni reembolsa.
@@ -19,14 +19,14 @@ Proyecto para el «Challenge Tizo: AI First». **Todos los datos son ficticios.*
 | Carpeta | Contenido | Se publica en |
 |---|---|---|
 | `frontend/` | Aplicación web instalable: Next.js, TypeScript y Tailwind | Vercel |
-| `backend/` | API: FastAPI, reglas de operación y agente con OpenAI | Render |
+| `backend/` | API: FastAPI, reglas de operación y agente con Claude | Render |
 | `base_datos/` | Esquema y datos de demostración de PostgreSQL | Supabase |
 | `automatizaciones/flujos/` | Tres flujos exportados | n8n |
 | `documentacion/` | [Arquitectura](documentacion/arquitectura.md), [instrucciones de la IA](documentacion/instrucciones_ia.md) y [guía de usuario](documentacion/guia_usuario.md) | |
 
 ## Ejecutar en local
 
-Necesitas Python 3.13, Node.js 22 o posterior, un proyecto de Supabase y una clave de OpenAI con saldo.
+Necesitas Python 3.13, Node.js 22 o posterior, un proyecto de Supabase y acceso a la API de Claude con saldo. La suscripción de claude.ai no la incluye.
 
 ### 1. Base de datos
 
@@ -49,7 +49,7 @@ El rol `consulta` permite ver la información sin registrar ni decidir. Desactiv
 
 ### 3. Backend
 
-Copia `.env.example` como `backend/.env` y complétalo. Si falta una variable obligatoria, el servicio no arranca y dice cuál es.
+Copia `.env.example` como `backend/.env` y complétalo. La clave de Claude se crea en [platform.claude.com](https://platform.claude.com). Si falta una variable obligatoria, el servicio no arranca y dice cuál es.
 
 ```bash
 cd backend
@@ -70,7 +70,7 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:3000`. El navegador solo permite cámara y micrófono en `localhost` o con HTTPS: para probar desde el celular usa la versión publicada.
+Abre `http://localhost:3000`. El navegador solo permite la cámara en `localhost` o con HTTPS: para probar desde el celular usa la versión publicada.
 
 ## Publicar
 
@@ -78,7 +78,7 @@ El orden importa, porque cada servicio necesita la dirección del anterior.
 
 1. **Supabase.** Sigue los pasos 1 y 2 de la sección anterior.
 2. **Vercel.** Importa el repositorio con `frontend` como directorio raíz. Agrega las tres variables `NEXT_PUBLIC_…`. La del backend es `https://tizo-ops-agent-api.onrender.com`, salvo que Render asigne otra.
-3. **Render.** En **New > Blueprint**, elige el repositorio. Render lee `render.yaml` y pide las claves de Supabase y OpenAI, la dirección de Vercel (`ORIGENES_PERMITIDOS`) y la del webhook (`N8N_URL`). Comprueba que `/api/salud` responda.
+3. **Render.** En **New > Blueprint**, elige el repositorio. Render lee `render.yaml` y pide las claves de Supabase y Claude, la dirección de Vercel (`ORIGENES_PERMITIDOS`) y la del webhook (`N8N_URL`). Comprueba que `/api/salud` responda.
 4. **n8n.**
    - Crea una credencial **Header Auth** con el nombre de cabecera `X-Clave-Automatizacion` y el valor de `N8N_CLAVE_WEBHOOK` que generó Render.
    - Importa los tres archivos de `automatizaciones/flujos/` y elige esa credencial en el webhook y en cada nodo HTTP.
@@ -93,7 +93,7 @@ En el plan gratuito de Render el servicio se duerme cuando no recibe visitas y l
 cd backend
 ruff check .
 python -m pytest
-python -m pruebas.evaluar_agente   # OpenAI real, con un costo pequeño
+python -m pruebas.evaluar_agente   # Claude real, con un costo pequeño
 
 cd ../frontend
 npm run lint
@@ -101,7 +101,7 @@ npm run build
 ```
 
 - Las pruebas de reglas no necesitan red.
-- Las de integración usan un Supabase **local** y se omiten si no está. Requieren `psql`, y se activan con `PRUEBAS_SUPABASE_URL`, `PRUEBAS_SUPABASE_CLAVE` y `PRUEBAS_BASE_DATOS`. Usan un doble de OpenAI, que nunca se ejecuta en la aplicación.
+- Las de integración usan un Supabase **local** y se omiten si no está. Requieren `psql`, y se activan con `PRUEBAS_SUPABASE_URL`, `PRUEBAS_SUPABASE_CLAVE` y `PRUEBAS_BASE_DATOS`. Usan un doble de Claude, que nunca se ejecuta en la aplicación.
 - `evaluar_agente` mide la calidad de la IA con ocho casos, entre ellos una orden sana, una que no existe y una instrucción escondida.
 
 ## Si algo falla
@@ -110,9 +110,9 @@ npm run build
 |---|---|
 | Entra, pero la aplicación dice que la cuenta no está activa | El `UPDATE` del paso 2 |
 | La aplicación no conecta con el servidor | `ORIGENES_PERMITIDOS` debe ser la dirección de Vercel exacta, sin barra final |
-| «La clave de OpenAI no es válida» o falta de saldo | `OPENAI_API_KEY` en Render y el saldo de la cuenta |
+| «La clave de Claude no es válida» o falta de saldo | `ANTHROPIC_API_KEY` en Render y el saldo de la cuenta |
 | No llegan avisos | Que el flujo 1 esté activo, `N8N_URL` y la credencial. El historial muestra los avisos fallidos |
-| La cámara o el micrófono no abren | El permiso del navegador y que la dirección use HTTPS |
+| La cámara no abre | El permiso del navegador y que la dirección use HTTPS |
 
 ## Seguridad
 

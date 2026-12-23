@@ -7,8 +7,8 @@ Abre la aplicación en el celular e inicia sesión con tu correo. Para instalarl
 ## Reportar un caso
 
 1. Toca **Captura**.
-2. Toma una fotografía, graba tu voz o usa ambas. Di el código de la orden y lo que sucede: «La orden TZ-1024 está lista desde hace una hora y nadie la ha recogido».
-3. Toca **Continuar**. La aplicación lee la fotografía y transcribe tu voz.
+2. Toma una fotografía, describe el caso o usa ambas. Escribe el código de la orden y lo que sucede: «La orden TZ-1024 está lista desde hace una hora y nadie la ha recogido».
+3. Toca **Continuar**. La aplicación lee la fotografía y busca la orden.
 4. Corrige lo que no esté bien y confirma el código de la orden.
 5. Pide el análisis. Verás qué dicen los registros, qué se reportó, qué no coincide y qué falta por saber.
 6. Si estás de acuerdo, registra la incidencia. Puedes cambiar el tipo o la prioridad antes.

@@ -43,11 +43,10 @@ interface Propiedades {
   alAnalizar: (analisis: Analisis) => void;
 }
 
-/** Permite corregir la orden y el dictado antes de pedir el análisis. */
+/** Permite corregir la orden y la descripción antes de pedir el análisis. */
 export function RevisionCaptura({ captura, alAnalizar }: Propiedades) {
   const [codigoOrden, setCodigoOrden] = useState(captura.codigoOrdenDetectado ?? "");
-  const [transcripcion, setTranscripcion] = useState(captura.transcripcionVoz ?? "");
-  const [nota, setNota] = useState(captura.descripcionOperador ?? "");
+  const [descripcion, setDescripcion] = useState(captura.descripcionOperador ?? "");
   const [ocupado, setOcupado] = useState(false);
   const [mensajeError, setMensajeError] = useState("");
 
@@ -58,8 +57,7 @@ export function RevisionCaptura({ captura, alAnalizar }: Propiedades) {
       const analisis = await enviar<Analisis>("/api/agente/analizar", {
         idCaptura: captura.id,
         codigoOrden,
-        transcripcionCorregida: captura.transcripcionVoz === null ? null : transcripcion,
-        descripcionOperador: nota,
+        descripcionOperador: descripcion,
       });
       alAnalizar(analisis);
       window.scrollTo({ top: 0 });
@@ -81,13 +79,8 @@ export function RevisionCaptura({ captura, alAnalizar }: Propiedades) {
           <Campo etiqueta="Código de orden" ayuda={captura.codigoOrdenDetectado ? undefined : "No se detectó ningún código. Escríbelo si lo conoces."}>
             <input value={codigoOrden} onChange={(e) => setCodigoOrden(e.target.value)} maxLength={20} placeholder="TZ-1024" autoCapitalize="characters" autoComplete="off" className={clasesControl} />
           </Campo>
-          {captura.transcripcionVoz !== null && (
-            <Campo etiqueta="Dictado transcrito">
-              <textarea rows={4} maxLength={4000} value={transcripcion} onChange={(e) => setTranscripcion(e.target.value)} className={clasesControl} />
-            </Campo>
-          )}
-          <Campo etiqueta="Nota">
-            <textarea rows={2} maxLength={2000} value={nota} onChange={(e) => setNota(e.target.value)} className={clasesControl} />
+          <Campo etiqueta="Qué sucede">
+            <textarea rows={4} maxLength={2000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className={clasesControl} />
           </Campo>
         </div>
       </Bloque>

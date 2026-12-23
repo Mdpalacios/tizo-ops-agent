@@ -1,7 +1,7 @@
 """Construcción del contexto que recibe la IA.
 
-Separa físicamente lo verificado (base de datos) de lo reportado (dictado,
-nota y fotografía). El modelo nunca recibe ambas cosas mezcladas.
+Separa físicamente lo verificado (base de datos) de lo reportado (descripción
+y fotografía). El modelo nunca recibe ambas cosas mezcladas.
 """
 
 from dataclasses import dataclass, field
@@ -25,7 +25,6 @@ class ContextoCaso:
 
     orden: Orden | None
     hechos: list[HechoVerificado]
-    transcripcion: str | None = None
     descripcion: str | None = None
     fotografia: RespuestaVision | None = None
     codigo_no_encontrado: str | None = None
@@ -40,8 +39,7 @@ class ContextoCaso:
                 alerta.model_dump(mode="json") for alerta in (self.orden.alertas if self.orden else [])
             ],
             "contenido_reportado": {
-                "dictado": self.transcripcion,
-                "nota_del_analista": self.descripcion,
+                "descripcion_del_analista": self.descripcion,
                 "lectura_fotografia": self.fotografia.model_dump(mode="json") if self.fotografia else None,
             },
             "diferencias_detectadas": self.diferencias,
@@ -52,7 +50,7 @@ class ContextoCaso:
         foto = self.fotografia
         return set(extraer_codigos(
             self.orden.codigo_orden if self.orden else None, self.codigo_no_encontrado,
-            self.transcripcion, self.descripcion, foto.texto_extraido if foto else None,
+            self.descripcion, foto.texto_extraido if foto else None,
             *(foto.codigos_orden_visibles if foto else []),
         ))
 
@@ -97,8 +95,8 @@ def describir_orden(orden: Orden, incidencias_abiertas: list[str], ahora: dateti
 
 def construir_contexto(
     orden: Orden | None, incidencias_abiertas: list[str], ahora: datetime, *,
-    codigo_solicitado: str | None = None, transcripcion: str | None = None,
-    descripcion: str | None = None, fotografia: RespuestaVision | None = None,
+    codigo_solicitado: str | None = None, descripcion: str | None = None,
+    fotografia: RespuestaVision | None = None,
 ) -> ContextoCaso:
     """Reúne hechos, contenido reportado y comparaciones objetivas."""
     advertencias: list[str] = []
@@ -113,7 +111,7 @@ def construir_contexto(
         advertencias.append(texto)
 
     otros = set(extraer_codigos(
-        transcripcion, descripcion, *(fotografia.codigos_orden_visibles if fotografia else [])
+        descripcion, *(fotografia.codigos_orden_visibles if fotografia else [])
     )) - ({orden.codigo_orden} if orden else {codigo_solicitado})
     if otros:
         advertencias.append(
@@ -122,7 +120,6 @@ def construir_contexto(
 
     return ContextoCaso(
         orden=orden, hechos=hechos,
-        transcripcion=ocultar_tarjetas(transcripcion) if transcripcion else None,
         descripcion=ocultar_tarjetas(descripcion) if descripcion else None,
         fotografia=fotografia, codigo_no_encontrado=None if orden else codigo_solicitado,
         diferencias=comparar_fotografia(fotografia, orden) if fotografia and orden else [],

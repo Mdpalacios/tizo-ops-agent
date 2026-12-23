@@ -5,9 +5,9 @@
 ```mermaid
 flowchart LR
     A[Celular del analista<br/>PWA en Vercel] -->|sesión| S[(Supabase<br/>Auth, PostgreSQL, Storage)]
-    A -->|foto, voz, decisiones| F[FastAPI en Render]
+    A -->|foto, texto, decisiones| F[FastAPI en Render]
     F -->|datos y evidencias| S
-    F -->|visión, voz, razonamiento| O[OpenAI]
+    F -->|visión y razonamiento| C[API de Claude]
     F -->|nueva incidencia| N[n8n]
     N -->|seguimiento y resumen| F
 ```
@@ -16,8 +16,8 @@ Toda la lógica pasa por FastAPI. El navegador solo habla con Supabase para inic
 
 ## Recorrido de una captura
 
-1. El celular envía la fotografía y el audio a `POST /api/capturas`.
-2. La API valida el contenido real de los archivos, los guarda y pide a OpenAI la lectura y la transcripción.
+1. El celular envía la fotografía, la descripción o ambas a `POST /api/capturas`.
+2. La API valida el contenido real de la fotografía, la guarda y pide a Claude que la lea.
 3. El analista corrige lo leído y elige la orden.
 4. `POST /api/agente/analizar` consulta la orden, aplica las reglas y compara la fotografía con los registros.
 5. El modelo recibe un JSON con los hechos verificados separados de lo reportado. Las salvaguardas revisan su respuesta.
@@ -33,7 +33,7 @@ Toda la lógica pasa por FastAPI. El navegador solo habla con Supabase para inic
 | `servicios/` | Casos de uso |
 | `reglas/` | Detección, comparación, códigos, archivos y salvaguardas. Sin IA ni red |
 | `agentes/` | Contexto, instrucciones, análisis y asistente |
-| `vision/`, `audio/` | Lectura de fotografías y transcripción |
+| `vision/` | Lectura de fotografías |
 | `base_datos/` | Acceso a Supabase y evidencias |
 | `esquemas/`, `modelos/` | Contratos Pydantic y catálogos |
 
@@ -71,14 +71,15 @@ Los umbrales son supuestos para la demostración, porque Tizo no los ha publicad
 
 ## Decisiones
 
-- **Las reglas detectan y la IA interpreta.** Un retraso es una resta: no necesita un modelo. La IA aporta en lo que las reglas no pueden leer: una fotografía, un dictado o una contradicción.
+- **Las reglas detectan y la IA interpreta.** Un retraso es una resta: no necesita un modelo. La IA aporta en lo que las reglas no pueden leer: una fotografía, una descripción o una contradicción.
 - **La IA no puede bajar la prioridad de una regla.** Puede subirla si el contexto lo justifica.
 - **Confirmar antes de registrar.** El analista ve el análisis completo antes de crear la incidencia.
-- **Sin repetidos.** Una huella del contenido reconoce la misma fotografía o dictado y lleva a la incidencia existente.
+- **Sin repetidos.** Una huella del contenido reconoce la misma captura y lleva a la incidencia existente.
 - **Sin acciones irreversibles.** La lista de acciones es cerrada y no incluye cancelar, cobrar ni reembolsar.
 
 ## Límites conocidos
 
+- La captura no graba ni transcribe voz: se dejó fuera para mantener la solución simple.
 - Las órdenes son datos ficticios en Supabase. Usar las reales requiere una conexión con los sistemas de Tizo.
 - Los avisos llegan dentro de la aplicación. No hay correo ni WhatsApp.
 - Aprobar una recomendación registra la decisión, pero no ejecuta la acción: la hace una persona.

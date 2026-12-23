@@ -3,7 +3,7 @@
 import re
 
 # Acepta "TZ-1024", "tz 1024", "T Z 1024", "té zeta 1024" y "te-zeta-1024",
-# que son las formas en que suele quedar escrito un código dictado.
+# que son las formas en que suele escribirse o dictarse desde el teclado.
 _PATRON_CODIGO = re.compile(
     r"\b(?:t\.?\s*z\.?|t[eé][\s-]*zeta)[\s\-–.:#]*"
     # Dígitos seguidos («1024») o dictados en grupos («10 24», «1.024»).

@@ -24,15 +24,14 @@ class Perfil(EsquemaApi):
 
 
 class Captura(EsquemaApi):
-    """Fotografía y/o dictado ya procesados, pendientes de revisión."""
+    """Fotografía y/o descripción ya procesadas, pendientes de revisión."""
 
     id: str
-    tipo_captura: Literal["fotografia", "voz", "mixta"]
+    tipo_captura: Literal["fotografia", "texto", "mixta"]
     estado_captura: str
     codigo_orden_detectado: str | None = None
     codigos_en_conflicto: list[str] = []
     descripcion_operador: str | None = None
-    transcripcion_voz: str | None = None
     datos_fotografia: dict[str, Any] | None = None
     repetida: bool = Field(default=False, description="El mismo contenido ya se había enviado.")
     id_incidencia: str | None = Field(default=None, description="Incidencia ya creada con esta captura.")
@@ -47,7 +46,6 @@ class SolicitudAnalisis(EsquemaApi):
     id_captura: str | None = None
     codigo_orden: str | None = Field(default=None, max_length=20)
     id_incidencia: str | None = None
-    transcripcion_corregida: str | None = Field(default=None, max_length=4000)
     descripcion_operador: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
@@ -150,7 +148,7 @@ class DecisionRechazo(EsquemaApi):
 class Evidencia(EsquemaApi):
     """Archivo con enlace temporal."""
 
-    tipo_archivo: Literal["fotografia", "audio"]
+    tipo_archivo: Literal["fotografia"]
     tipo_mime: str
     enlace_temporal: str | None = Field(description="Nulo si la retención ya eliminó el archivo.")
     creado_en: datetime

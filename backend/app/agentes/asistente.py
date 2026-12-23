@@ -5,12 +5,14 @@ herramienta modifica datos.
 """
 
 import json
+import logging
 from collections.abc import Callable
 from typing import Any
 
-from openai import OpenAIError
+from anthropic import AnthropicError
+from anthropic.types.beta import BetaToolUseBlock
 
-from app.agentes.cliente_openai import obtener_cliente, traducir_error
+from app.agentes.cliente_claude import MAXIMO_TOKENS, RESPALDO, obtener_cliente, traducir_error
 from app.agentes.instrucciones import INSTRUCCIONES_ASISTENTE
 from app.configuracion import obtener_configuracion
 from app.errores import ServicioIaNoDisponible
@@ -19,6 +21,7 @@ from app.reglas.codigos import ocultar_tarjetas
 from app.servicios.incidencias import listar_incidencias
 from app.servicios.ordenes import buscar_orden, listar_ordenes
 
+registro = logging.getLogger("tizo_ops")
 MAXIMO_VUELTAS = 5
 MAXIMO_FILAS = 25
 
@@ -61,10 +64,10 @@ _FUNCIONES: dict[str, Callable[..., Any]] = {
 
 
 def _herramienta(nombre: str, descripcion: str, propiedades: dict[str, Any]) -> dict[str, Any]:
-    """Definición estricta: OpenAI garantiza que los argumentos cumplen el esquema."""
+    """Definición estricta: Claude garantiza que los argumentos cumplen el esquema."""
     return {
-        "type": "function", "name": nombre, "description": descripcion, "strict": True,
-        "parameters": {
+        "name": nombre, "description": descripcion, "strict": True,
+        "input_schema": {
             "type": "object", "properties": propiedades, "required": list(propiedades),
             "additionalProperties": False,
         },
@@ -90,20 +93,20 @@ _HERRAMIENTAS = [
 ]
 
 
-def _ejecutar_llamada(llamada: Any) -> dict[str, Any]:
+def _ejecutar_llamada(llamada: BetaToolUseBlock) -> dict[str, Any]:
     """Ejecuta la herramienta pedida y prepara su resultado para el modelo."""
     funcion = _FUNCIONES.get(llamada.name)
-    resultado = funcion(**json.loads(llamada.arguments)) if funcion else {"error": "Herramienta desconocida."}
+    resultado = funcion(**llamada.input) if funcion else {"error": "Herramienta desconocida."}
     return {
-        "type": "function_call_output", "call_id": llamada.call_id,
-        "output": json.dumps(resultado, ensure_ascii=False),
+        "type": "tool_result", "tool_use_id": llamada.id, "is_error": funcion is None,
+        "content": json.dumps(resultado, ensure_ascii=False),
     }
 
 
-def _describir_llamada(llamada: Any) -> str:
+def _describir_llamada(llamada: BetaToolUseBlock) -> str:
     """Texto para mostrar a la persona qué registros se consultaron."""
     if llamada.name == "consultar_orden":
-        return f"Orden {json.loads(llamada.arguments)['codigo_orden']}"
+        return f"Orden {llamada.input['codigo_orden']}"
     return "Listado de órdenes" if llamada.name == "buscar_ordenes" else "Listado de incidencias"
 
 
@@ -116,22 +119,23 @@ def responder_consulta(mensajes: list[MensajeConversacion]) -> RespuestaAsistent
     consultas: list[str] = []
     for _ in range(MAXIMO_VUELTAS):
         try:
-            respuesta = obtener_cliente().responses.create(
-                model=obtener_configuracion().openai_modelo_texto, instructions=INSTRUCCIONES_ASISTENTE,
-                input=conversacion, tools=_HERRAMIENTAS, reasoning={"effort": "low"}, store=False,
-                # Sin almacenamiento, el razonamiento viaja cifrado entre vueltas.
-                include=["reasoning.encrypted_content"],
+            respuesta = obtener_cliente().beta.messages.create(
+                model=obtener_configuracion().claude_modelo, max_tokens=MAXIMO_TOKENS,
+                system=INSTRUCCIONES_ASISTENTE, messages=conversacion, tools=_HERRAMIENTAS,
+                output_config={"effort": "low"}, **RESPALDO,
             )
-        except OpenAIError as error:
+        except AnthropicError as error:
             raise traducir_error(error) from error
-        llamadas = [elemento for elemento in respuesta.output if elemento.type == "function_call"]
-        if not llamadas:
-            if not respuesta.output_text.strip():
-                raise ServicioIaNoDisponible("La IA no generó una respuesta. Intenta de nuevo.")
-            return RespuestaAsistente(
-                texto=respuesta.output_text.strip(), consultas_realizadas=list(dict.fromkeys(consultas))
-            )
-        conversacion += respuesta.output
-        conversacion += [_ejecutar_llamada(llamada) for llamada in llamadas]
+        if respuesta.stop_reason == "end_turn":
+            texto = "".join(bloque.text for bloque in respuesta.content if bloque.type == "text").strip()
+            if texto:
+                return RespuestaAsistente(texto=texto, consultas_realizadas=list(dict.fromkeys(consultas)))
+        if respuesta.stop_reason != "tool_use":
+            registro.error("El asistente no terminó su respuesta. Motivo: %s", respuesta.stop_reason)
+            raise ServicioIaNoDisponible("La IA no generó una respuesta. Intenta de nuevo.")
+        llamadas = [bloque for bloque in respuesta.content if bloque.type == "tool_use"]
+        # El contenido se devuelve completo: incluye el razonamiento entre vueltas.
+        conversacion.append({"role": "assistant", "content": respuesta.content})
+        conversacion.append({"role": "user", "content": [_ejecutar_llamada(llamada) for llamada in llamadas]})
         consultas += [_describir_llamada(llamada) for llamada in llamadas]
     raise ServicioIaNoDisponible("La consulta es demasiado amplia. Intenta con una pregunta más concreta.")

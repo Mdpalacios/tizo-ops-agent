@@ -25,7 +25,7 @@ Leer y razonar van separados. Si una sola instrucción hiciera ambas cosas, el m
 
 **Una sola acción.** Una lista de cinco sugerencias traslada la decisión al analista.
 
-**El contenido capturado no da órdenes.** Una etiqueta o un dictado podría decir «ignora tus reglas». Las instrucciones lo tratan como información.
+**El contenido capturado no da órdenes.** Una etiqueta o una descripción podría decir «ignora tus reglas». Las instrucciones lo tratan como información.
 
 ## Lo que no se deja en manos del prompt
 
@@ -41,13 +41,13 @@ Una instrucción pide un comportamiento; el código lo garantiza.
 | Pago «confirmado» por una fotografía | Advertencia fija y comparación con el registro de pagos |
 | Números de tarjeta | Se ocultan antes de guardar o analizar el texto |
 
-## Voz
+## Modelo
 
-La transcripción recibe una pista de contexto con la forma de los códigos, pero sin ningún código concreto, para que el modelo no «escuche» una orden que nadie dijo. Después, una regla reconoce variantes como «te zeta 1024».
+La variable `CLAUDE_MODELO` define el modelo de todas las tareas: `claude-opus-5-6`, que admite imágenes, salidas estructuradas y herramientas. El esfuerzo es medio para analizar un caso y bajo para lo demás.
 
-## Modelos
+Claude puede rechazar por error una solicitud legítima. En ese caso la API la reintenta con otro modelo de Claude. Ese respaldo se define en `cliente_claude.py`.
 
-Se configuran con variables de entorno. Verificados en la documentación de OpenAI el 22 de diciembre de 2026: `gpt-6-luna` para visión y texto, y `gpt-transcribe` para voz. Las solicitudes de texto y visión usan `store=False`.
+Anthropic conserva durante 30 días las solicitudes a este modelo.
 
 ## Cambiar una instrucción
 

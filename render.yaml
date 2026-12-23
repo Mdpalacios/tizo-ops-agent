@@ -22,14 +22,10 @@ services:
         sync: false
       - key: SUPABASE_CLAVE_SERVIDOR
         sync: false
-      - key: OPENAI_API_KEY
+      - key: ANTHROPIC_API_KEY
         sync: false
-      - key: OPENAI_MODELO_TEXTO
-        value: gpt-6-luna
-      - key: OPENAI_MODELO_VISION
-        value: gpt-6-luna
-      - key: OPENAI_MODELO_AUDIO
-        value: gpt-transcribe
+      - key: CLAUDE_MODELO
+        value: claude-opus-5-6
       # Dirección de producción del webhook del flujo 1 de n8n.
       - key: N8N_URL
         sync: false

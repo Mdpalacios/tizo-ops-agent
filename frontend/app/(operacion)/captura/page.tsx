@@ -7,7 +7,6 @@ import { ConfirmacionIncidencia } from "@/components/incidencias/ConfirmacionInc
 import { RevisionCaptura } from "@/components/incidencias/RevisionCaptura";
 import { Boton, clasesBoton } from "@/components/interfaz/Boton";
 import { Aviso, Bloque, Campo, Encabezado, clasesControl } from "@/components/interfaz/Elementos";
-import { GrabadoraVoz } from "@/components/voz/GrabadoraVoz";
 import { leerMensajeError } from "@/lib/servicios/api";
 import { enviarCaptura } from "@/lib/servicios/capturas";
 import { usePerfil } from "@/lib/servicios/consultas";
@@ -17,10 +16,8 @@ import type { Analisis, Captura } from "@/types/gestion";
 export default function PaginaCaptura() {
   const { data: perfil } = usePerfil();
   const [fotografia, setFotografia] = useState<Blob | null>(null);
-  const [audio, setAudio] = useState<Blob | null>(null);
   const [codigoOrden, setCodigoOrden] = useState("");
   const [descripcionOperador, setDescripcionOperador] = useState("");
-  const [grabando, setGrabando] = useState(false);
   const [captura, setCaptura] = useState<Captura | null>(null);
   const [analisis, setAnalisis] = useState<Analisis | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -30,7 +27,7 @@ export default function PaginaCaptura() {
     setOcupado(true);
     setMensajeError("");
     try {
-      setCaptura(await enviarCaptura({ fotografia, audio, codigoOrden, descripcionOperador }));
+      setCaptura(await enviarCaptura({ fotografia, codigoOrden, descripcionOperador }));
       window.scrollTo({ top: 0 });
     } catch (error) {
       setMensajeError(leerMensajeError(error));
@@ -41,7 +38,6 @@ export default function PaginaCaptura() {
 
   function reiniciar() {
     setFotografia(null);
-    setAudio(null);
     setCodigoOrden("");
     setDescripcionOperador("");
     setCaptura(null);
@@ -61,7 +57,7 @@ export default function PaginaCaptura() {
   if (captura?.idIncidencia) {
     return (
       <>
-        <Encabezado titulo="Ya habías enviado esto" detalle="Esta fotografía o dictado ya tiene una incidencia. No se creó otra." />
+        <Encabezado titulo="Ya habías enviado esto" detalle="Esta captura ya tiene una incidencia. No se creó otra." />
         <div className="flex flex-wrap gap-3">
           <Link href={`/incidencias/${captura.idIncidencia}`} className={clasesBoton()}>
             Ver la incidencia
@@ -97,26 +93,23 @@ export default function PaginaCaptura() {
 
   return (
     <>
-      <Encabezado titulo="Captura inteligente" detalle="Toma una fotografía, dicta lo que sucede o usa ambas." />
+      <Encabezado titulo="Captura inteligente" detalle="Toma una fotografía, describe lo que sucede o usa ambas." />
       <div className="space-y-4">
         <Bloque titulo="Fotografía">
           <CapturaFotografia fotografia={fotografia} alCambiar={setFotografia} />
         </Bloque>
-        <Bloque titulo="Voz">
-          <GrabadoraVoz audio={audio} alCambiar={setAudio} alGrabar={setGrabando} />
-        </Bloque>
-        <Bloque titulo="Datos opcionales">
+        <Bloque titulo="Caso">
           <div className="space-y-4">
-            <Campo etiqueta="Código de orden" ayuda="Si lo dictas o se ve en la fotografía, se detecta solo.">
-              <input value={codigoOrden} onChange={(e) => setCodigoOrden(e.target.value)} maxLength={20} placeholder="TZ-1024" autoCapitalize="characters" autoComplete="off" className={clasesControl} />
+            <Campo etiqueta="Qué sucede">
+              <textarea rows={4} maxLength={2000} value={descripcionOperador} onChange={(e) => setDescripcionOperador(e.target.value)} placeholder="La orden TZ-1024 está lista y nadie la ha recogido." className={clasesControl} />
             </Campo>
-            <Campo etiqueta="Nota">
-              <textarea rows={2} maxLength={2000} value={descripcionOperador} onChange={(e) => setDescripcionOperador(e.target.value)} className={clasesControl} />
+            <Campo etiqueta="Código de orden (opcional)" ayuda="Si lo escribes arriba o se ve en la fotografía, se detecta solo.">
+              <input value={codigoOrden} onChange={(e) => setCodigoOrden(e.target.value)} maxLength={20} placeholder="TZ-1024" autoCapitalize="characters" autoComplete="off" className={clasesControl} />
             </Campo>
           </div>
         </Bloque>
         {mensajeError && <Aviso tono="error">{mensajeError}</Aviso>}
-        <Boton ocupado={ocupado} disabled={(!fotografia && !audio) || grabando} onClick={procesar} className="w-full">
+        <Boton ocupado={ocupado} disabled={!fotografia && !descripcionOperador.trim()} onClick={procesar} className="w-full">
           {ocupado ? "Leyendo la captura…" : "Continuar"}
         </Boton>
       </div>

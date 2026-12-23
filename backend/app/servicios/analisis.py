@@ -20,8 +20,6 @@ from app.servicios.ordenes import buscar_orden
 def _aplicar_correcciones(solicitud: SolicitudAnalisis, captura: dict) -> dict:
     """Guarda lo que la persona corrigió en la captura antes de analizarla."""
     cambios: dict[str, str | None] = {}
-    if solicitud.transcripcion_corregida is not None:
-        cambios["transcripcion_voz"] = ocultar_tarjetas(solicitud.transcripcion_corregida.strip()) or None
     if solicitud.descripcion_operador is not None:
         cambios["descripcion_operador"] = ocultar_tarjetas(solicitud.descripcion_operador.strip()) or None
     if solicitud.codigo_orden is not None:
@@ -64,8 +62,7 @@ def ejecutar_analisis(solicitud: SolicitudAnalisis, usuario_id: str) -> Analisis
     foto = captura.get("datos_fotografia")
     contexto = construir_contexto(
         orden, abiertas, datetime.now(UTC), codigo_solicitado=normalizar_codigo(codigo),
-        transcripcion=captura.get("transcripcion_voz"), descripcion=descripcion,
-        fotografia=RespuestaVision.model_validate(foto) if foto else None,
+        descripcion=descripcion, fotografia=RespuestaVision.model_validate(foto) if foto else None,
     )
     resultado = analizar_caso(contexto)
 
@@ -73,7 +70,7 @@ def ejecutar_analisis(solicitud: SolicitudAnalisis, usuario_id: str) -> Analisis
         "captura_id": captura.get("id"), "orden_id": orden.id if orden else None,
         "solicitado_por": usuario_id, "resumen_analisis": resultado.resumen,
         "justificacion": resultado.justificacion, "nivel_confianza": resultado.nivel_confianza,
-        "modelo_utilizado": obtener_configuracion().openai_modelo_texto,
+        "modelo_utilizado": obtener_configuracion().claude_modelo,
         "version_instrucciones": VERSION_INSTRUCCIONES,
         "requiere_revision": resultado.requiere_revision_humana,
         "resultado_validado": resultado.model_dump(mode="json"),

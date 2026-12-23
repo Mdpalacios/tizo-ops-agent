@@ -1,8 +1,8 @@
-"""Doble de OpenAI para pruebas automáticas. No se usa en la aplicación.
+"""Doble de Claude para pruebas automáticas. No se usa en la aplicación.
 
-Es un servidor HTTP con la misma forma que la API de OpenAI y respuestas
+Es un servidor HTTP con la misma forma que la API de Claude y respuestas
 fijas. Permite probar todo el recorrido sin costo ni conexión. No mide la
-calidad de la IA: para eso está evaluar_agente.py, que usa OpenAI de verdad.
+calidad de la IA: para eso está evaluar_agente.py, que usa Claude de verdad.
 """
 
 import json
@@ -30,10 +30,9 @@ ANALISIS = {
     "nivel_confianza": 0.82,
 }
 RESUMEN = {"titular": "Hay órdenes con retraso.", "resumen": "Revisa primero las urgentes.", "prioridades": ["TZ-1025"]}
-TRANSCRIPCION = "La orden TZ 1026. El cliente dice que ya pagó."
 
 
-class DobleOpenAI:
+class DobleClaude:
     """Servidor local cuyas respuestas puede cambiar cada prueba."""
 
     def __init__(self) -> None:
@@ -41,15 +40,11 @@ class DobleOpenAI:
         doble = self
 
         class Manejador(BaseHTTPRequestHandler):
-            """Atiende las dos rutas que usa el backend."""
+            """Atiende la ruta de mensajes, la única que usa el backend."""
 
             def do_POST(self) -> None:
                 cuerpo = self.rfile.read(int(self.headers["Content-Length"]))
-                if self.path.endswith("/audio/transcriptions"):
-                    respuesta = {"text": doble.transcripcion}
-                else:
-                    respuesta = doble.responder(json.loads(cuerpo))
-                datos = json.dumps(respuesta).encode()
+                datos = json.dumps(doble.responder(json.loads(cuerpo))).encode()
                 self.send_response(doble.codigo_http)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(datos)))
@@ -61,45 +56,40 @@ class DobleOpenAI:
 
         self._servidor = ThreadingHTTPServer(("127.0.0.1", 0), Manejador)
         threading.Thread(target=self._servidor.serve_forever, daemon=True).start()
-        self.url = f"http://127.0.0.1:{self._servidor.server_port}/v1"
+        self.url = f"http://127.0.0.1:{self._servidor.server_port}"
 
     def restablecer(self) -> None:
         """Vuelve a las respuestas iniciales."""
         self.codigo_http = 200
+        self.motivo = "end_turn"
         self.vision, self.resumen = dict(VISION), dict(RESUMEN)
         self.analisis: list[dict] = [dict(ANALISIS)]
-        self.transcripcion = TRANSCRIPCION
         self.solicitudes: list[dict] = []
 
     def responder(self, solicitud: dict) -> dict:
-        """Elige la respuesta según el esquema que pidió el backend."""
+        """Elige la respuesta según los campos del esquema que pidió el backend."""
         self.solicitudes.append(solicitud)
-        esquema = solicitud.get("text", {}).get("format", {}).get("name", "")
-        if esquema == "RespuestaVision":
+        campos = solicitud["output_config"].get("format", {}).get("schema", {}).get("properties", {})
+        if "texto_extraido" in campos:
             texto = json.dumps(self.vision)
-        elif esquema == "RespuestaAnalisis":
+        elif "tipo_accion" in campos:
             siguiente = self.analisis.pop(0) if len(self.analisis) > 1 else self.analisis[0]
             texto = json.dumps(siguiente)
-        elif esquema == "RespuestaResumen":
+        elif "titular" in campos:
             texto = json.dumps(self.resumen)
-        elif any(e.get("type") == "function_call_output" for e in solicitud["input"]):
+        elif isinstance(solicitud["messages"][-1]["content"], list):
             texto = "La orden TZ-1024 no tiene repartidor asignado."
         else:
-            return self._envolver([{
-                "type": "function_call", "id": "fc_1", "call_id": "llamada_1", "status": "completed",
-                "name": "consultar_orden", "arguments": json.dumps({"codigo_orden": "TZ-1024"}),
-            }])
-        return self._envolver([{
-            "type": "message", "id": "msg_1", "role": "assistant", "status": "completed",
-            "content": [{"type": "output_text", "text": texto, "annotations": []}],
-        }])
+            return self._envolver({
+                "type": "tool_use", "id": "toolu_1", "name": "consultar_orden",
+                "input": {"codigo_orden": "TZ-1024"},
+            }, "tool_use")
+        return self._envolver({"type": "text", "text": texto}, self.motivo)
 
     @staticmethod
-    def _envolver(salida: list[dict]) -> dict:
-        """Estructura mínima de una respuesta de la API Responses."""
+    def _envolver(bloque: dict, motivo: str) -> dict:
+        """Estructura mínima de un mensaje de Claude."""
         return {
-            "id": "resp_1", "object": "response", "created_at": 0, "status": "completed", "model": "doble",
-            "output": salida, "parallel_tool_calls": True, "tool_choice": "auto", "tools": [],
-            "error": None, "incomplete_details": None, "instructions": None, "metadata": {},
-            "temperature": 1, "top_p": 1,
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "doble", "content": [bloque],
+            "stop_reason": motivo, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
         }

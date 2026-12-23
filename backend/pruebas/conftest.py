@@ -1,7 +1,7 @@
 """Preparación de las pruebas.
 
 Las pruebas de reglas no necesitan nada. Las de integración usan un Supabase
-local (nunca el de producción) y un doble de OpenAI; se omiten si no están
+local (nunca el de producción) y un doble de Claude; se omiten si no están
 PRUEBAS_SUPABASE_URL, PRUEBAS_SUPABASE_CLAVE y PRUEBAS_BASE_DATOS.
 """
 
@@ -13,24 +13,24 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from pruebas.doble_openai import DobleOpenAI
+from pruebas.doble_claude import DobleClaude
 
 CLAVE_AUTOMATIZACION = "clave-de-pruebas-automatizacion"
 RAIZ = Path(__file__).resolve().parents[2]
-doble_compartido = DobleOpenAI()
+doble_compartido = DobleClaude()
 
 os.environ.update({
     "SUPABASE_URL": os.getenv("PRUEBAS_SUPABASE_URL", "http://127.0.0.1:1"),
     "SUPABASE_CLAVE_SERVIDOR": os.getenv("PRUEBAS_SUPABASE_CLAVE", "sin-configurar"),
-    "OPENAI_API_KEY": "clave-de-pruebas", "OPENAI_BASE_URL": doble_compartido.url,
-    "OPENAI_MODELO_TEXTO": "doble", "OPENAI_MODELO_VISION": "doble", "OPENAI_MODELO_AUDIO": "doble",
+    "ANTHROPIC_API_KEY": "clave-de-pruebas", "ANTHROPIC_BASE_URL": doble_compartido.url,
+    "CLAUDE_MODELO": "doble",
     "N8N_URL": "", "N8N_CLAVE_WEBHOOK": CLAVE_AUTOMATIZACION,
 })
 
 
 @pytest.fixture
-def doble() -> DobleOpenAI:
-    """Doble de OpenAI con sus respuestas iniciales."""
+def doble() -> DobleClaude:
+    """Doble de Claude con sus respuestas iniciales."""
     doble_compartido.restablecer()
     return doble_compartido
 
@@ -113,9 +113,3 @@ def foto_jpg() -> bytes:
     salida = io.BytesIO()
     Image.new("RGB", (640, 480), "white").save(salida, "JPEG")
     return salida.getvalue()
-
-
-@pytest.fixture
-def audio_webm() -> bytes:
-    """Contenido con la firma de un archivo WebM."""
-    return b"\x1a\x45\xdf\xa3" + b"\x00" * 2000

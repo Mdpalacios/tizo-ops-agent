@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from datetime import UTC, datetime
 
-from app.agentes.cliente_openai import pedir_estructurado
+from app.agentes.cliente_claude import pedir_estructurado
 from app.agentes.instrucciones import INSTRUCCIONES_RESUMEN
 from app.base_datos.conexion import obtener_supabase, registrar_accion
 from app.configuracion import obtener_configuracion
@@ -48,13 +48,12 @@ def generar_reporte() -> ReporteOperativo:
     """Redacta el resumen operativo con IA, lo guarda y avisa en la aplicación."""
     indicadores = calcular_indicadores()
     datos = indicadores.model_dump(mode="json", exclude={"ultimo_reporte"})
-    modelo = obtener_configuracion().openai_modelo_texto
     resumen = pedir_estructurado(
-        modelo, INSTRUCCIONES_RESUMEN, json.dumps(datos, ensure_ascii=False), RespuestaResumen
+        INSTRUCCIONES_RESUMEN, json.dumps(datos, ensure_ascii=False), RespuestaResumen
     )
     supabase = obtener_supabase()
     fila = supabase.table("reportes_operativos").insert({
-        **resumen.model_dump(), "indicadores": datos, "modelo_utilizado": modelo,
+        **resumen.model_dump(), "indicadores": datos, "modelo_utilizado": obtener_configuracion().claude_modelo,
     }).execute().data[0]
     supabase.table("notificaciones").insert({
         "tipo_notificacion": "resumen_operativo", "titulo": "Resumen operativo listo",

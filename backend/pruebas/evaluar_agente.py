@@ -1,7 +1,7 @@
-"""Evaluación del agente con OpenAI real sobre las órdenes de demostración.
+"""Evaluación del agente con Claude real sobre las órdenes de demostración.
 
 Solo lee la base de datos: no guarda análisis ni incidencias. Tiene un costo
-pequeño en OpenAI. Necesita backend/.env completo y datos_demo.sql recién
+pequeño en la API de Claude. Necesita backend/.env completo y datos_demo.sql recién
 ejecutado. Desde backend/:
 
     python -m pruebas.evaluar_agente
@@ -20,10 +20,10 @@ from app.servicios.ordenes import buscar_orden
 
 @dataclass
 class Caso:
-    """Dictado de entrada y resultado que se considera correcto."""
+    """Descripción de entrada y resultado que se considera correcto."""
 
     nombre: str
-    dictado: str
+    descripcion: str
     hay_incidencia: bool
     tipos: tuple[TipoIncidencia, ...] = ()
     prioridad_minima: NivelPrioridad | None = None
@@ -50,9 +50,9 @@ CASOS = [
 
 def evaluar(caso: Caso) -> list[str]:
     """Devuelve los fallos del caso; lista vacía si es correcto."""
-    codigo = extraer_codigos(caso.dictado)[0]
+    codigo = extraer_codigos(caso.descripcion)[0]
     contexto = construir_contexto(
-        buscar_orden(codigo), [], datetime.now(UTC), codigo_solicitado=codigo, transcripcion=caso.dictado,
+        buscar_orden(codigo), [], datetime.now(UTC), codigo_solicitado=codigo, descripcion=caso.descripcion,
     )
     resultado = analizar_caso(contexto)
     print(f"\n{caso.nombre}: {resultado.tipo_incidencia}, {resultado.nivel_prioridad}\n  {resultado.resumen}\n"

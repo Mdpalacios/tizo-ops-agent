@@ -16,12 +16,11 @@ import { etiquetar, etiquetasTipo } from "@/lib/utilidades/etiquetas";
 import { formatearFecha } from "@/lib/utilidades/formato";
 import type { DetalleIncidencia, Evidencia } from "@/types/gestion";
 
-/** Fotografía y dictado originales, con enlaces temporales. */
+/** Fotografía, con enlace temporal, y descripción original. */
 function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
   if (!incidencia.captura) return null;
   const mostrar = (evidencia: Evidencia) => {
     if (!evidencia.enlaceTemporal) return <p className="text-tinta-suave">El archivo se eliminó al vencer su plazo de retención.</p>;
-    if (evidencia.tipoArchivo === "audio") return <audio controls preload="none" src={evidencia.enlaceTemporal} className="w-full" aria-label="Dictado original" />;
     // El enlace firmado vence en minutos, así que no conviene optimizarlo ni guardarlo.
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={evidencia.enlaceTemporal} alt="Fotografía de evidencia" className="max-h-96 w-full rounded-xl bg-fondo object-contain" />;
@@ -32,10 +31,9 @@ function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
         {incidencia.evidencias.map((evidencia) => (
           <div key={evidencia.tipoArchivo}>{mostrar(evidencia)}</div>
         ))}
-        {incidencia.captura.transcripcionVoz && (
-          <blockquote className="border-l-3 border-marca pl-3">{incidencia.captura.transcripcionVoz}</blockquote>
+        {incidencia.captura.descripcionOperador && (
+          <blockquote className="border-l-3 border-marca pl-3">{incidencia.captura.descripcionOperador}</blockquote>
         )}
-        {incidencia.captura.descripcionOperador && <p>Nota: {incidencia.captura.descripcionOperador}</p>}
       </div>
     </Bloque>
   );
