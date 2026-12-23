@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Instalar dependencias
+        run: pip install -r backend/requirements-dev.txt
+      - name: Estilo
+        run: ruff check backend
+      - name: Levantar Supabase local y crear el esquema
+        run: |
+          supabase init
+          supabase start
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f base_datos/esquema.sql
+      - name: Pruebas (reglas e integración)
+        working-directory: backend
+        run: |
+          eval "$(supabase status --workdir .. -o env)"
+          export PRUEBAS_SUPABASE_URL="$API_URL"
+          export PRUEBAS_SUPABASE_CLAVE="$SERVICE_ROLE_KEY"
+          export PRUEBAS_SUPABASE_CLAVE_PUBLICA="$ANON_KEY"
+          export PRUEBAS_BASE_DATOS="$DB_URL"
+          python -m pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_URL_BACKEND: http://localhost:8000
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+      NEXT_PUBLIC_SUPABASE_CLAVE_PUBLICA: clave-publica-de-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
