@@ -1,5 +1,6 @@
 """Consulta de órdenes con sus pagos, entrega, eventos y alertas."""
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -10,7 +11,10 @@ from app.modelos.catalogos import ORDEN_PRIORIDAD
 from app.reglas.codigos import normalizar_codigo
 from app.reglas.deteccion import detectar_alertas, orden_activa
 
-_CAMPOS = "*, comercio:comercios(*), pagos(*), entrega:entregas(*), eventos:eventos_orden(*)"
+# Los listados no muestran la historia: solo el detalle la lee.
+_CAMPOS_LISTA = "*, comercio:comercios(*), pagos(*), entrega:entregas(*)"
+_CAMPOS = f"{_CAMPOS_LISTA}, eventos:eventos_orden(*)"
+ESTADOS_CERRADOS = ["completada", "cancelada"]
 
 
 def _convertir(fila: dict[str, Any], ahora: datetime) -> Orden:
@@ -21,33 +25,61 @@ def _convertir(fila: dict[str, Any], ahora: datetime) -> Orden:
     return orden
 
 
+def _filtro_busqueda(busqueda: str) -> str | None:
+    """Condición por código o nombre de comercio. None si no hay nada que buscar."""
+    # Solo letras, números, espacios y guiones: el resto tiene significado en el filtro.
+    texto = re.sub(r"[^\w\s-]", "", busqueda).strip()
+    if not texto:
+        return None
+    comercios = obtener_supabase().table("comercios").select("id").ilike("nombre_comercio", f"*{texto}*").execute().data
+    condiciones = [f'codigo_orden.ilike."*{texto}*"']
+    if comercios:
+        condiciones.append(f"comercio_id.in.({','.join(c['id'] for c in comercios)})")
+    return ",".join(condiciones)
+
+
 def listar_ordenes(
     busqueda: str = "", estado_orden: str = "", pais: str = "", solo_alertas: bool = False,
-    solo_activas: bool = False,
+    solo_activas: bool = False, limite: int | None = None,
 ) -> list[Orden]:
-    """Órdenes recientes; primero las que tienen alertas más urgentes."""
-    def consulta():
-        base = obtener_supabase().table("ordenes").select(_CAMPOS)
+    """Primero las órdenes con alertas más urgentes; después las más recientes.
+
+    Las activas se leen todas, porque cualquiera puede tener una alerta. Con
+    «limite», de las cerradas solo se leen las más recientes.
+    """
+    filtro = _filtro_busqueda(busqueda)
+    if busqueda.strip() and filtro is None:
+        return []
+
+    def consulta(activas: bool | None):
+        campos = _CAMPOS_LISTA.replace("comercios(*)", "comercios!inner(*)") if pais else _CAMPOS_LISTA
+        base = obtener_supabase().table("ordenes").select(campos)
         if estado_orden:
             base = base.eq("estado_orden", estado_orden)
-        if solo_activas:
-            base = base.not_.in_("estado_orden", ["completada", "cancelada"])
+        if pais:
+            base = base.eq("comercio.pais", pais)
+        if filtro:
+            base = base.or_(filtro)
+        if activas is True:
+            base = base.not_.in_("estado_orden", ESTADOS_CERRADOS)
+        elif activas is False:
+            base = base.in_("estado_orden", ESTADOS_CERRADOS)
         return base.order("fecha_creacion", desc=True).order("id")
 
-    filas = leer_todo(consulta)
+    if solo_activas or solo_alertas:
+        filas = leer_todo(lambda: consulta(True))
+    elif limite:
+        filas = leer_todo(lambda: consulta(True)) + consulta(False).limit(limite).execute().data
+    else:
+        filas = leer_todo(lambda: consulta(None))
     ahora = datetime.now(UTC)
-    texto = busqueda.strip().lower()
-    ordenes = [
-        orden for orden in (_convertir(fila, ahora) for fila in filas)
-        if (not texto or texto in f"{orden.codigo_orden} {orden.comercio.nombre_comercio}".lower())
-        and (not pais or orden.comercio.pais == pais)
-        and (not solo_alertas or orden.alertas)
-    ]
-    # sorted es estable: dentro de cada prioridad se conserva la más reciente.
-    return sorted(
-        ordenes,
-        key=lambda orden: ORDEN_PRIORIDAD[orden.alertas[0].nivel_prioridad] if orden.alertas else 9,
-    )
+    ordenes = [_convertir(fila, ahora) for fila in filas]
+    ordenes.sort(key=lambda orden: orden.fecha_creacion, reverse=True)
+    # sort es estable: dentro de cada prioridad se conserva la más reciente.
+    ordenes.sort(key=lambda orden: ORDEN_PRIORIDAD[orden.alertas[0].nivel_prioridad] if orden.alertas else 9)
+    if solo_alertas:
+        ordenes = [orden for orden in ordenes if orden.alertas]
+    return ordenes[:limite]
 
 
 def buscar_orden(codigo: str | None) -> Orden | None:

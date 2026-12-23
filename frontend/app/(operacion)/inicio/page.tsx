@@ -24,7 +24,7 @@ const coloresBarra: Record<NivelPrioridad, string> = {
 function Cifras({ indicadores }: { indicadores: Indicadores }) {
   const cifras = [
     { texto: "Órdenes activas", valor: indicadores.ordenesActivas, ruta: "/ordenes" },
-    { texto: "Con alerta", valor: indicadores.ordenesConAlerta, ruta: "/ordenes" },
+    { texto: "Con alerta", valor: indicadores.ordenesConAlerta, ruta: "/ordenes?alertas=1" },
     { texto: "Incidencias abiertas", valor: indicadores.incidenciasAbiertas, ruta: "/incidencias" },
     { texto: "Por decidir", valor: indicadores.recomendacionesPendientes, ruta: "/recomendaciones" },
   ];

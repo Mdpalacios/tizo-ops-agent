@@ -207,3 +207,24 @@ def test_rls_impide_acceso_directo(inactivo, analista, tabla):
         json={"p_recomendacion_id": "00000000-0000-0000-0000-000000000000",
               "p_usuario_id": "00000000-0000-0000-0000-000000000000", "p_decision": "aprobada", "p_comentario": ""})
     assert funcion.status_code in (401, 403)
+
+
+def test_registro_manual_sin_ia_y_sin_duplicar(api, doble, analista):
+    datos = {
+        "codigoOrden": "1029", "tipoIncidencia": "problema_comercio", "nivelPrioridad": "media",
+        "descripcion": "El comercio no tiene el producto.",
+    }
+    primera = api.post("/api/incidencias/manual", headers=analista, json=datos)
+    assert primera.status_code == 201 and primera.json()["origenDeteccion"] == "manual"
+    assert api.post("/api/incidencias/manual", headers=analista, json=datos).json()["id"] == primera.json()["id"]
+    assert doble.solicitudes == []
+
+
+def test_busqueda_y_limite_de_ordenes(api, analista):
+    def buscar(consulta):
+        return [o["codigoOrden"] for o in api.get(f"/api/ordenes?{consulta}", headers=analista).json()]
+
+    assert buscar("busqueda=1024") == ["TZ-1024"]
+    assert set(buscar("busqueda=electro")) == {"TZ-1025", "TZ-1029"}
+    assert buscar("busqueda=%28%29") == []
+    assert buscar("limite=1") == ["TZ-1028"]

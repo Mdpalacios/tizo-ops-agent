@@ -59,6 +59,7 @@ const etiquetasGenerales: Record<string, string> = {
   captura: "Captura del analista",
   reglas: "Detección automática",
   consulta: "Análisis de una orden",
+  manual: "Registro manual",
   // Destinatarios
   cliente: "Cliente",
   comercio: "Comercio",

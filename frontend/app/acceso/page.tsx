@@ -47,7 +47,7 @@ export default function PaginaAcceso() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-marca">Tizo Ops Agent</h1>
         <p className="mt-2 text-tinta-suave">
-          Fotografía o dicta lo que pasa con una orden y recibe un análisis para decidir.
+          Fotografía o describe lo que pasa con una orden y recibe un análisis para decidir.
         </p>
       </div>
       <form method="post" onSubmit={iniciarSesion} className="space-y-4">

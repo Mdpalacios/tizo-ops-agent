@@ -39,6 +39,8 @@ def preparar_fotografia(contenido: bytes) -> ArchivoValidado:
         imagen = Image.open(io.BytesIO(contenido), formats=_FORMATOS_IMAGEN)
         if imagen.width * imagen.height > MAXIMO_PIXELES:
             raise ErrorOperativo("La fotografía tiene demasiada resolución.", 413)
+        # En JPEG decodifica ya reducida: usa mucha menos memoria.
+        imagen.draft("RGB", (LADO_MAXIMO, LADO_MAXIMO))
         imagen = ImageOps.exif_transpose(imagen).convert("RGB")
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:
         raise ErrorOperativo("El archivo no es una fotografía JPG, PNG o WebP válida.", 415) from error

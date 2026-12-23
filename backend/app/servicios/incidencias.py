@@ -8,12 +8,13 @@ from app.base_datos.evidencias import listar_evidencias
 from app.errores import ErrorOperativo, NoEncontrado
 from app.esquemas.gestion import (
     ActualizacionIncidencia, Analisis, DetalleIncidencia, Incidencia, Recomendacion, RegistroAccion,
-    RegistroIncidencia, ResultadoDeteccion,
+    RegistroIncidencia, RegistroManual, ResultadoDeteccion,
 )
 from app.esquemas.ia import ResultadoAnalisis
 from app.modelos.catalogos import ESTADOS_ABIERTOS, ORDEN_PRIORIDAD
+from app.reglas.codigos import exigir_codigo_valido, ocultar_tarjetas
 from app.servicios.capturas import convertir_captura, obtener_captura
-from app.servicios.ordenes import listar_ordenes
+from app.servicios.ordenes import listar_ordenes, obtener_orden
 
 _CAMPOS = "*, orden:ordenes(codigo_orden, comercio:comercios(nombre_comercio, pais))"
 _CAMPOS_RECOMENDACION = (
@@ -68,7 +69,8 @@ def _convertir_accion(fila: dict[str, Any]) -> RegistroAccion:
 
 
 def listar_incidencias(
-    estado: str = "", prioridad: str = "", solo_abiertas: bool = False, orden_id: str | None = None
+    estado: str = "", prioridad: str = "", solo_abiertas: bool = False, orden_id: str | None = None,
+    limite: int = MAXIMO_REGISTROS,
 ) -> list[Incidencia]:
     """Incidencias ordenadas por prioridad y, dentro de ella, la más antigua primero."""
     def consulta():
@@ -87,7 +89,7 @@ def listar_incidencias(
     if solo_abiertas or estado in ESTADOS_ABIERTOS:
         filas = leer_todo(consulta)
     else:
-        filas = consulta().limit(MAXIMO_REGISTROS).execute().data
+        filas = consulta().limit(limite).execute().data
     incidencias = [Incidencia(**_datos_incidencia(fila)) for fila in filas]
     return sorted(incidencias, key=lambda i: (ORDEN_PRIORIDAD[i.nivel_prioridad], i.creada_en))
 
@@ -134,7 +136,7 @@ def obtener_detalle(incidencia_id: str) -> DetalleIncidencia:
     })
 
 
-def listar_recomendaciones(estado: str = "") -> list[Recomendacion]:
+def listar_recomendaciones(estado: str = "", limite: int = MAXIMO_REGISTROS) -> list[Recomendacion]:
     """Recomendaciones; las más recientes primero."""
     def consulta():
         base = obtener_supabase().table("recomendaciones").select(_CAMPOS_RECOMENDACION)
@@ -145,7 +147,7 @@ def listar_recomendaciones(estado: str = "") -> list[Recomendacion]:
     if estado == "pendiente":
         filas = leer_todo(consulta)
     else:
-        filas = consulta().limit(MAXIMO_REGISTROS).execute().data
+        filas = consulta().limit(limite).execute().data
     return [_convertir_recomendacion(fila) for fila in filas]
 
 
@@ -174,6 +176,17 @@ def registrar_incidencia(datos: RegistroIncidencia, usuario_id: str) -> tuple[In
         "p_analisis_id": datos.id_analisis, "p_usuario_id": usuario_id,
         "p_tipo_incidencia": datos.tipo_incidencia, "p_nivel_prioridad": datos.nivel_prioridad,
         "p_descripcion": datos.descripcion.strip(),
+    })[0]
+    return obtener_incidencia(resultado["id_incidencia"]), resultado["es_nueva"]
+
+
+def registrar_manual(datos: RegistroManual, usuario_id: str) -> tuple[Incidencia, bool]:
+    """Registra una incidencia sin IA. Devuelve si es nueva."""
+    codigo = exigir_codigo_valido(datos.codigo_orden)
+    resultado = ejecutar_funcion("registrar_incidencia_manual", {
+        "p_usuario_id": usuario_id, "p_orden_id": obtener_orden(codigo).id if codigo else None,
+        "p_tipo_incidencia": datos.tipo_incidencia, "p_nivel_prioridad": datos.nivel_prioridad,
+        "p_descripcion": ocultar_tarjetas(datos.descripcion.strip()),
     })[0]
     return obtener_incidencia(resultado["id_incidencia"]), resultado["es_nueva"]
 

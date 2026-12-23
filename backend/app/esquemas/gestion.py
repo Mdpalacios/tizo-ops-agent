@@ -83,6 +83,15 @@ class RegistroIncidencia(EsquemaApi):
     descripcion: str = Field(min_length=5, max_length=2000)
 
 
+class RegistroManual(EsquemaApi):
+    """Incidencia que una persona registra sin pasar por la IA."""
+
+    codigo_orden: str | None = Field(default=None, max_length=20)
+    tipo_incidencia: TipoIncidencia
+    nivel_prioridad: NivelPrioridad
+    descripcion: str = Field(min_length=5, max_length=2000)
+
+
 class ActualizacionIncidencia(EsquemaApi):
     """Cambio de estado o de prioridad hecho por una persona."""
 

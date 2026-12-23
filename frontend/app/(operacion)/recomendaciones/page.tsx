@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { DecisionRecomendacion } from "@/components/incidencias/DecisionRecomendacion";
 import { Contenido } from "@/components/interfaz/Contenido";
+import { VerMas } from "@/components/interfaz/VerMas";
 import { Bloque, Encabezado, SinResultados, clasesControl } from "@/components/interfaz/Elementos";
 import { useConsulta } from "@/lib/servicios/consultas";
 import { etiquetasTipo } from "@/lib/utilidades/etiquetas";
@@ -12,7 +13,8 @@ import type { Recomendacion } from "@/types/gestion";
 /** Acciones sugeridas que esperan una decisión, o ya decididas. */
 export default function PaginaRecomendaciones() {
   const [estado, setEstado] = useState("pendiente");
-  const consulta = useConsulta<Recomendacion[]>(`/api/recomendaciones?estado=${estado}`, 60);
+  const [limite, setLimite] = useState(100);
+  const consulta = useConsulta<Recomendacion[]>(`/api/recomendaciones?estado=${estado}&limite=${limite}`, 60);
   return (
     <>
       <Encabezado titulo="Recomendaciones" detalle="La IA propone, tú decides. Ninguna acción se ejecuta sola." />
@@ -37,6 +39,7 @@ export default function PaginaRecomendaciones() {
                   <DecisionRecomendacion recomendacion={recomendacion} />
                 </Bloque>
               ))}
+              {estado !== "pendiente" && <VerMas cantidad={recomendaciones.length} limite={limite} alPedir={setLimite} />}
             </div>
           )
         }

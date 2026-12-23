@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Boton } from "@/components/interfaz/Boton";
 import { Aviso, Encabezado, clasesControl } from "@/components/interfaz/Elementos";
 import { enviar, leerMensajeError } from "@/lib/servicios/api";
+import { usePerfil } from "@/lib/servicios/consultas";
 import type { MensajeConversacion, RespuestaAsistente } from "@/types/gestion";
 
 interface Turno extends MensajeConversacion {
@@ -20,6 +21,7 @@ const MAXIMO_TURNOS = 19;
 
 /** Conversación con el asistente. Consulta registros; no los modifica. */
 export default function PaginaAsistente() {
+  const { data: perfil } = usePerfil();
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [pregunta, setPregunta] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -54,6 +56,15 @@ export default function PaginaAsistente() {
   function enviarFormulario(evento: FormEvent) {
     evento.preventDefault();
     if (pregunta.trim() && !ocupado) preguntar(pregunta.trim());
+  }
+
+  if (perfil?.rol === "consulta") {
+    return (
+      <>
+        <Encabezado titulo="Asistente" />
+        <Aviso tono="atencion">Tu cuenta es de solo lectura. El asistente necesita el rol de analista.</Aviso>
+      </>
+    );
   }
 
   return (

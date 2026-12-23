@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Boton } from "@/components/interfaz/Boton";
 import { Aviso, Bloque, Campo, clasesControl } from "@/components/interfaz/Elementos";
 import { enviar, leerMensajeError } from "@/lib/servicios/api";
+import { useBorrador } from "@/lib/utilidades/borrador";
 import { etiquetar } from "@/lib/utilidades/etiquetas";
 import type { Analisis, Captura, DatosFotografia } from "@/types/gestion";
 
@@ -45,8 +46,8 @@ interface Propiedades {
 
 /** Permite corregir la orden y la descripción antes de pedir el análisis. */
 export function RevisionCaptura({ captura, alAnalizar }: Propiedades) {
-  const [codigoOrden, setCodigoOrden] = useState(captura.codigoOrdenDetectado ?? "");
-  const [descripcion, setDescripcion] = useState(captura.descripcionOperador ?? "");
+  const [codigoOrden, setCodigoOrden] = useBorrador(`revision.${captura.id}.codigo`, captura.codigoOrdenDetectado ?? "");
+  const [descripcion, setDescripcion] = useBorrador(`revision.${captura.id}.descripcion`, captura.descripcionOperador ?? "");
   const [ocupado, setOcupado] = useState(false);
   const [mensajeError, setMensajeError] = useState("");
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { enviar } from "@/lib/servicios/api";
 import { useConsulta } from "@/lib/servicios/consultas";
+import { useCerrarConEscape } from "@/lib/utilidades/escape";
 import { formatearAntiguedad } from "@/lib/utilidades/formato";
 import type { Notificacion } from "@/types/gestion";
 
@@ -12,6 +13,11 @@ export function Avisos() {
   const [abierto, setAbierto] = useState(false);
   const { data: avisos = [], mutate } = useConsulta<Notificacion[]>("/api/notificaciones", 60);
   const sinLeer = avisos.filter((aviso) => !aviso.leidaEn).length;
+
+  useCerrarConEscape(abierto, () => {
+    setAbierto(false);
+    mutate();
+  });
 
   async function alternar() {
     setAbierto(!abierto);

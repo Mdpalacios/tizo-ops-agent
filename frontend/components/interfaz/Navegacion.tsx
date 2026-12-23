@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { obtenerSupabase } from "@/lib/supabase/cliente";
+import { useCerrarConEscape } from "@/lib/utilidades/escape";
 import type { Perfil } from "@/types/gestion";
 
 // Trazos de los iconos en una cuadrícula de 24 x 24.
@@ -40,6 +41,7 @@ function Icono({ trazo }: { trazo: string }) {
 export function Navegacion({ perfil }: { perfil: Perfil }) {
   const rutaActual = usePathname();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  useCerrarConEscape(menuAbierto, () => setMenuAbierto(false));
   const estaActiva = (ruta: string) => rutaActual === ruta || rutaActual.startsWith(`${ruta}/`);
   const cerrarSesion = () => obtenerSupabase().auth.signOut();
   const enMenu = secciones.filter((seccion) => !seccion.enBarra);

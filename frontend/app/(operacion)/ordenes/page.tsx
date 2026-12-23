@@ -1,6 +1,8 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { VerMas } from "@/components/interfaz/VerMas";
 import { Contenido } from "@/components/interfaz/Contenido";
 import { Encabezado, SinResultados, clasesControl } from "@/components/interfaz/Elementos";
 import { TarjetaOrden } from "@/components/ordenes/TarjetaOrden";
@@ -9,18 +11,25 @@ import { etiquetasEstadoOrden } from "@/lib/utilidades/etiquetas";
 import type { Orden } from "@/types/operacion";
 
 /** Búsqueda y filtros de órdenes. Las alertas más urgentes van primero. */
-export default function PaginaOrdenes() {
+function ListaOrdenes() {
+  const alertasEnUrl = useSearchParams().has("alertas");
   const [busqueda, setBusqueda] = useState("");
   const [estadoOrden, setEstadoOrden] = useState("");
   const [pais, setPais] = useState("");
-  const [soloAlertas, setSoloAlertas] = useState(false);
+  const [soloAlertas, setSoloAlertas] = useState(alertasEnUrl);
+  const [limite, setLimite] = useState(100);
   // La búsqueda espera a que la persona termine de escribir.
-  const busquedaDiferida = useDeferredValue(busqueda);
+  const [busquedaDiferida, setBusquedaDiferida] = useState("");
+  useEffect(() => {
+    const temporizador = setTimeout(() => setBusquedaDiferida(busqueda), 400);
+    return () => clearTimeout(temporizador);
+  }, [busqueda]);
   const parametros = new URLSearchParams({
     busqueda: busquedaDiferida,
     estadoOrden,
     pais,
     soloAlertas: String(soloAlertas),
+    limite: String(limite),
   });
   const consulta = useConsulta<Orden[]>(`/api/ordenes?${parametros}`, 60);
 
@@ -52,14 +61,25 @@ export default function PaginaOrdenes() {
           ordenes.length === 0 ? (
             <SinResultados>Ninguna orden coincide con estos filtros.</SinResultados>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {ordenes.map((orden) => (
-                <TarjetaOrden key={orden.id} orden={orden} />
-              ))}
+            <div className="space-y-4">
+              <div className="grid gap-3 md:grid-cols-2">
+                {ordenes.map((orden) => (
+                  <TarjetaOrden key={orden.id} orden={orden} />
+                ))}
+              </div>
+              <VerMas cantidad={ordenes.length} limite={limite} alPedir={setLimite} />
             </div>
           )
         }
       </Contenido>
     </>
+  );
+}
+
+export default function PaginaOrdenes() {
+  return (
+    <Suspense>
+      <ListaOrdenes />
+    </Suspense>
   );
 }

@@ -40,7 +40,7 @@ function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
 }
 
 /** Pide un análisis para una incidencia que todavía no tiene recomendación. */
-function SolicitudAnalisis({ idIncidencia }: { idIncidencia: string }) {
+function SolicitudAnalisis({ idIncidencia, rechazada }: { idIncidencia: string; rechazada: boolean }) {
   const actualizarTodo = useActualizarTodo();
   const [ocupado, setOcupado] = useState(false);
   const [mensajeError, setMensajeError] = useState("");
@@ -59,8 +59,8 @@ function SolicitudAnalisis({ idIncidencia }: { idIncidencia: string }) {
   }
 
   return (
-    <Bloque titulo="Sin analizar">
-      <p className="mb-4">Las reglas detectaron este problema. Pide a la IA que lo explique y recomiende una acción.</p>
+    <Bloque titulo={rechazada ? "Pedir otra recomendación" : "Sin analizar"}>
+      <p className="mb-4">Pide a la IA que explique el problema y recomiende una acción.</p>
       {mensajeError && <div className="mb-3"><Aviso tono="error">{mensajeError}</Aviso></div>}
       <Boton ocupado={ocupado} onClick={analizar}>
         {ocupado ? "Analizando…" : "Analizar con IA"}
@@ -105,7 +105,7 @@ export default function PaginaIncidencia() {
                   <DecisionRecomendacion recomendacion={recomendacion} />
                 </Bloque>
               ))}
-              {incidencia.recomendaciones.length === 0 && abierta && esAnalista && <SolicitudAnalisis idIncidencia={incidencia.id} />}
+              {incidencia.recomendaciones.every((r) => r.estadoRecomendacion === "rechazada") && abierta && esAnalista && <SolicitudAnalisis idIncidencia={incidencia.id} rechazada={incidencia.recomendaciones.length > 0} />}
               {incidencia.analisis[0] && (
                 <Bloque titulo="Análisis de la IA">
                   <VistaAnalisis analisis={incidencia.analisis[0]} />
