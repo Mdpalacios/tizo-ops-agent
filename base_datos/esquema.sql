@@ -141,6 +141,8 @@ CREATE TABLE public.capturas_operativas (
     -- SHA-256 del contenido enviado: evita procesar dos veces lo mismo.
     huella_contenido TEXT NOT NULL,
     detalle_error TEXT,
+    -- Permite retomar una lectura que quedó a medias.
+    procesando_desde TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (usuario_id, huella_contenido)
 );
@@ -324,6 +326,41 @@ BEGIN
         RETURN;
     END IF;
 
+    -- Bloquear la orden impide que dos registros a la vez dupliquen la incidencia.
+    PERFORM 1 FROM public.ordenes WHERE id = v_analisis.orden_id FOR UPDATE;
+
+    SELECT i.id INTO v_incidencia_id FROM public.incidencias i
+    WHERE i.captura_id = v_analisis.captura_id;
+    IF v_incidencia_id IS NOT NULL THEN
+        RETURN QUERY SELECT v_incidencia_id, FALSE;
+        RETURN;
+    END IF;
+
+    -- Ya hay una incidencia abierta del mismo tipo en la orden: el análisis se
+    -- suma a ella. «otra» no se une, porque agrupa problemas sin relación.
+    SELECT i.id INTO v_incidencia_id FROM public.incidencias i
+    WHERE i.orden_id = v_analisis.orden_id AND i.tipo_incidencia = p_tipo_incidencia
+      AND p_tipo_incidencia <> 'otra' AND i.estado_incidencia IN ('pendiente', 'en_seguimiento')
+    ORDER BY i.creada_en LIMIT 1 FOR UPDATE;
+    IF v_incidencia_id IS NOT NULL THEN
+        UPDATE public.incidencias SET
+            captura_id = COALESCE(captura_id, v_analisis.captura_id),
+            -- La prioridad solo sube.
+            nivel_prioridad = CASE
+                WHEN array_position(ARRAY['critica', 'alta', 'media', 'baja'], p_nivel_prioridad)
+                   < array_position(ARRAY['critica', 'alta', 'media', 'baja'], nivel_prioridad)
+                THEN p_nivel_prioridad ELSE nivel_prioridad END,
+            actualizada_en = NOW()
+        WHERE id = v_incidencia_id;
+        PERFORM public.vincular_analisis(p_analisis_id, v_incidencia_id);
+        INSERT INTO public.registro_acciones
+            (usuario_id, origen, tipo_accion, incidencia_id, orden_id, detalle)
+        VALUES (p_usuario_id, 'persona', 'analisis_vinculado', v_incidencia_id, v_analisis.orden_id,
+                jsonb_build_object('resumen', p_descripcion));
+        RETURN QUERY SELECT v_incidencia_id, FALSE;
+        RETURN;
+    END IF;
+
     -- Dos análisis de la misma captura terminan en una sola incidencia:
     -- la captura es única y el conflicto lo resuelve la base de datos.
     INSERT INTO public.incidencias
@@ -430,6 +467,12 @@ LANGUAGE plpgsql SET search_path = '' AS $$
 DECLARE
     v_incidencia_id UUID;
 BEGIN
+    PERFORM 1 FROM public.ordenes WHERE id = p_orden_id FOR UPDATE;
+    IF EXISTS (SELECT 1 FROM public.incidencias
+               WHERE orden_id = p_orden_id AND tipo_incidencia = p_tipo_incidencia
+                 AND estado_incidencia IN ('pendiente', 'en_seguimiento')) THEN
+        RETURN NULL;
+    END IF;
     INSERT INTO public.incidencias
         (orden_id, tipo_incidencia, nivel_prioridad, descripcion, origen_deteccion)
     VALUES (p_orden_id, p_tipo_incidencia, p_nivel_prioridad, p_descripcion, 'reglas')

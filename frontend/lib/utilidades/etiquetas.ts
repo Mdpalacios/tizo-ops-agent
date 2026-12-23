@@ -77,6 +77,7 @@ const etiquetasGenerales: Record<string, string> = {
   incidencia_registrada: "Incidencia registrada",
   incidencia_detectada: "Incidencia detectada por las reglas",
   incidencia_actualizada: "Incidencia actualizada",
+  analisis_vinculado: "Análisis sumado a la incidencia",
   recomendacion_aprobada: "Recomendación aprobada",
   recomendacion_rechazada: "Recomendación rechazada",
   aviso_nueva_incidencia: "Aviso de nueva incidencia",

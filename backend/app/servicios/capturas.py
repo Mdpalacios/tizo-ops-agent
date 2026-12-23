@@ -5,10 +5,12 @@ persona revisa y corrige antes de pedir el análisis.
 """
 
 import hashlib
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from postgrest.exceptions import APIError
 
+from app.agentes.contexto import ZONA_OPERACION
 from app.base_datos.conexion import obtener_supabase
 from app.base_datos.evidencias import guardar_evidencia
 from app.errores import ErrorOperativo, NoEncontrado
@@ -18,12 +20,17 @@ from app.reglas.codigos import exigir_codigo_valido, extraer_codigos, ocultar_ta
 from app.servicios.ordenes import buscar_orden
 from app.vision.lector import leer_fotografia
 
+# Más que la lectura más lenta posible.
+ESPERA_MAXIMA = timedelta(minutes=5)
+
 
 def _calcular_huella(fotografia: ArchivoValidado | None, codigo: str | None, descripcion: str | None) -> str:
     """Identifica el contenido enviado, para reconocer repeticiones."""
     huella = hashlib.sha256()
     for parte in (
-        fotografia.contenido if fotografia else b"", (codigo or "").encode(), (descripcion or "").encode()
+        fotografia.contenido if fotografia else b"", (codigo or "").encode(), (descripcion or "").encode(),
+        # El mismo texto otro día es un caso nuevo, no un envío repetido.
+        datetime.now(ZONA_OPERACION).date().isoformat().encode(),
     ):
         # Cada parte se resume por separado para que no se confundan entre sí.
         huella.update(hashlib.sha256(parte).digest())
@@ -77,11 +84,16 @@ def _reservar_captura(datos: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     )
     if fila["estado_captura"] == "procesada":
         return obtener_captura(fila["id"]), True
-    # Un intento anterior falló: se toma de nuevo, pero solo una solicitud a la vez.
+    # Un intento anterior falló o quedó a medias (servidor reiniciado): se toma
+    # de nuevo, pero solo una solicitud a la vez.
+    ahora = datetime.now(UTC)
+    limite = (ahora - ESPERA_MAXIMA).strftime("%Y-%m-%dT%H:%M:%SZ")
     retomada = (
         obtener_supabase().table("capturas_operativas")
-        .update({"estado_captura": "procesando", "detalle_error": None})
-        .eq("id", fila["id"]).eq("estado_captura", "error").execute().data
+        .update({"estado_captura": "procesando", "detalle_error": None, "procesando_desde": ahora.isoformat()})
+        .eq("id", fila["id"])
+        .or_(f"estado_captura.eq.error,and(estado_captura.eq.procesando,procesando_desde.lt.{limite})")
+        .execute().data
     )
     if not retomada:
         raise ErrorOperativo("Esta captura ya se está procesando. Espera unos segundos.", 409)
@@ -110,20 +122,19 @@ def procesar_captura(
         if fotografia:
             guardar_evidencia(fila["id"], "fotografia", fotografia)
             lectura = leer_fotografia(fotografia)
+        # Manda el código escrito; después la descripción y al final la foto.
+        detectados = extraer_codigos(descripcion, *(lectura.codigos_orden_visibles if lectura else []))
+        codigo = codigo_escrito or (detectados[0] if detectados else None)
+        orden = buscar_orden(codigo)
+        guardada = obtener_supabase().table("capturas_operativas").update({
+            "estado_captura": "procesada", "codigo_orden_detectado": codigo,
+            "orden_id": orden.id if orden else None,
+            "datos_fotografia": lectura.model_dump(mode="json") if lectura else None,
+        }).eq("id", fila["id"]).execute().data[0]
     except Exception as error:
         mensaje = error.mensaje if isinstance(error, ErrorOperativo) else type(error).__name__
         obtener_supabase().table("capturas_operativas").update(
             {"estado_captura": "error", "detalle_error": mensaje}
         ).eq("id", fila["id"]).execute()
         raise
-
-    # Manda el código escrito; después la descripción y al final la foto.
-    detectados = extraer_codigos(descripcion, *(lectura.codigos_orden_visibles if lectura else []))
-    codigo = codigo_escrito or (detectados[0] if detectados else None)
-    orden = buscar_orden(codigo)
-    guardada = obtener_supabase().table("capturas_operativas").update({
-        "estado_captura": "procesada", "codigo_orden_detectado": codigo,
-        "orden_id": orden.id if orden else None,
-        "datos_fotografia": lectura.model_dump(mode="json") if lectura else None,
-    }).eq("id", fila["id"]).execute().data[0]
     return convertir_captura(guardada)

@@ -3,7 +3,8 @@
 import { obtenerSupabase } from "@/lib/supabase/cliente";
 
 const urlBackend = (process.env.NEXT_PUBLIC_URL_BACKEND ?? "").replace(/\/$/, "");
-const TIEMPO_MAXIMO_MS = 120_000;
+// Mayor que lo que puede tardar el backend con la IA (dos intentos de 100 s como máximo).
+const TIEMPO_MAXIMO_MS = 220_000;
 
 /** Error con un mensaje que se puede mostrar a la persona. */
 export class ErrorApi extends Error {
@@ -35,7 +36,11 @@ export async function solicitar<Resultado>(ruta: string, opciones: RequestInit =
       headers: cabeceras,
       signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      // Sin reintento automático: el servidor pudo haber terminado.
+      throw new ErrorApi("El servidor tardó demasiado. Revisa el historial antes de intentar de nuevo.", 408);
+    }
     throw new ErrorApi("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", 0);
   }
 

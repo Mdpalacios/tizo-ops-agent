@@ -44,14 +44,16 @@ def listar_evidencias(captura_id: str) -> list[Evidencia]:
 def eliminar_evidencias_vencidas() -> int:
     """Aplica la política de retención. Conserva la referencia, no el archivo."""
     limite = datetime.now(UTC) - timedelta(days=obtener_configuracion().dias_retencion_evidencias)
-    tabla = obtener_supabase().table("archivos_evidencia")
-    filas = (
-        tabla.select("id, ruta_almacenamiento").is_("eliminado_en", "null")
-        .lt("creado_en", limite.isoformat()).limit(100).execute().data
-    )
-    if filas:
+    total = 0
+    while True:
+        filas = (
+            obtener_supabase().table("archivos_evidencia").select("id, ruta_almacenamiento")
+            .is_("eliminado_en", "null").lt("creado_en", limite.isoformat()).limit(100).execute().data
+        )
+        if not filas:
+            return total
         _bucket().remove([fila["ruta_almacenamiento"] for fila in filas])
         obtener_supabase().table("archivos_evidencia").update(
             {"eliminado_en": datetime.now(UTC).isoformat()}
         ).in_("id", [fila["id"] for fila in filas]).execute()
-    return len(filas)
+        total += len(filas)

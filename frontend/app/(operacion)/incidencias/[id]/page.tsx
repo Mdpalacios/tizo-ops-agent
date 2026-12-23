@@ -29,7 +29,7 @@ function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
     <Bloque titulo="Evidencias">
       <div className="space-y-4">
         {incidencia.evidencias.map((evidencia) => (
-          <div key={evidencia.tipoArchivo}>{mostrar(evidencia)}</div>
+          <div key={evidencia.creadoEn}>{mostrar(evidencia)}</div>
         ))}
         {incidencia.captura.descripcionOperador && (
           <blockquote className="border-l-3 border-marca pl-3">{incidencia.captura.descripcionOperador}</blockquote>

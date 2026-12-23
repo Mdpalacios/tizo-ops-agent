@@ -122,10 +122,12 @@ def obtener_detalle(incidencia_id: str) -> DetalleIncidencia:
         supabase.table("registro_acciones").select(_CAMPOS_ACCION).eq("incidencia_id", incidencia_id)
         .order("creado_en", desc=True).execute().data
     )
+    # Un análisis sumado a la incidencia puede traer su propia fotografía.
+    capturas = dict.fromkeys(filter(None, [captura_id, *(a["captura_id"] for a in analisis)]))
     return DetalleIncidencia(**{
         **_datos_incidencia(fila),
         "captura": convertir_captura(obtener_captura(captura_id)) if captura_id else None,
-        "evidencias": listar_evidencias(captura_id) if captura_id else [],
+        "evidencias": [evidencia for id_ in capturas for evidencia in listar_evidencias(id_)],
         "analisis": [convertir_analisis(a) for a in analisis],
         "recomendaciones": [_convertir_recomendacion(r) for r in recomendaciones],
         "acciones": [_convertir_accion(a) for a in acciones],

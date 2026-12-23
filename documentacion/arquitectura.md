@@ -53,7 +53,7 @@ Cada análisis conserva el contexto que recibió la IA, el modelo y la versión 
 |---|---|---|
 | 1. Aviso de nueva incidencia | Al registrarse una incidencia | La consulta, comprueba que no se haya notificado y entrega el aviso |
 | 2. Seguimiento | Cada 2 horas | Detecta problemas nuevos y recuerda las incidencias sin avances |
-| 3. Resumen diario | 7:00, hora de Managua | Genera el resumen con IA y elimina evidencias vencidas |
+| 3. Resumen diario | 7:00, hora de Managua | Elimina evidencias vencidas y genera el resumen con IA |
 
 La API y n8n se identifican con la misma clave en la cabecera `X-Clave-Automatizacion`. Los avisos son idempotentes: si un flujo se repite, no hay duplicados.
 
