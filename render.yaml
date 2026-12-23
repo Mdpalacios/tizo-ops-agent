@@ -1,0 +1,38 @@
+# Backend de Tizo Ops Agent en Render (New > Blueprint).
+# Render pide las variables con «sync: false» al crear el servicio.
+services:
+  - type: web
+    name: tizo-ops-agent-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/salud
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: ENTORNO
+        value: produccion
+      # Dirección del frontend en Vercel, sin barra final.
+      - key: ORIGENES_PERMITIDOS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_CLAVE_SERVIDOR
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODELO_TEXTO
+        value: gpt-6-luna
+      - key: OPENAI_MODELO_VISION
+        value: gpt-6-luna
+      - key: OPENAI_MODELO_AUDIO
+        value: gpt-transcribe
+      # Dirección de producción del webhook del flujo 1 de n8n.
+      - key: N8N_URL
+        sync: false
+      # Render la genera; hay que copiarla en la credencial de n8n.
+      - key: N8N_CLAVE_WEBHOOK
+        generateValue: true

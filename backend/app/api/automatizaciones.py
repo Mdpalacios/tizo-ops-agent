@@ -3,12 +3,13 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 
 from app.base_datos.evidencias import eliminar_evidencias_vencidas
 from app.esquemas.gestion import Incidencia, Indicadores, ReporteOperativo, ResultadoDeteccion
 from app.seguridad import exigir_automatizacion
 from app.servicios import automatizaciones, incidencias, panel
+from app.servicios.avisos import avisar_nueva_incidencia
 
 enrutador = APIRouter(
     prefix="/api/automatizaciones", tags=["Automatizaciones"], dependencies=[Depends(exigir_automatizacion)]
@@ -28,9 +29,12 @@ def entregar_aviso(id_incidencia: UUID, tipo: Literal["nueva_incidencia", "recor
 
 
 @enrutador.post("/deteccion")
-def detectar_problemas() -> ResultadoDeteccion:
-    """Flujo 2: revisa las órdenes activas con las reglas."""
-    return incidencias.detectar_incidencias("n8n")[0]
+def detectar_problemas(tareas: BackgroundTasks) -> ResultadoDeteccion:
+    """Flujo 2: revisa las órdenes activas. Cada incidencia nueva activa el flujo 1."""
+    resultado, creadas = incidencias.detectar_incidencias("n8n")
+    for incidencia_id in creadas:
+        tareas.add_task(avisar_nueva_incidencia, incidencia_id)
+    return resultado
 
 
 @enrutador.get("/incidencias-sin-actualizacion")
