@@ -23,8 +23,8 @@ class Configuracion(BaseSettings):
     supabase_clave_servidor: str = Field(min_length=1)
     bucket_evidencias: str = "evidencias"
 
-    anthropic_api_key: str = Field(min_length=1)
-    claude_modelo: str = Field(min_length=1)
+    gemini_api_key: str = Field(min_length=1)
+    gemini_modelo: str = Field(min_length=1)
 
     # URL completa del webhook de n8n. Vacía = no se avisa a n8n.
     n8n_url: str = ""

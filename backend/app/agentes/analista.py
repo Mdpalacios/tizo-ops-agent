@@ -3,7 +3,9 @@
 import json
 import logging
 
-from app.agentes.cliente_claude import pedir_estructurado
+from google.genai.types import ThinkingLevel
+
+from app.agentes.cliente_gemini import pedir_estructurado
 from app.agentes.contexto import ContextoCaso
 from app.agentes.instrucciones import INSTRUCCIONES_ANALISIS
 from app.errores import ServicioIaNoDisponible
@@ -24,7 +26,7 @@ def analizar_caso(contexto: ContextoCaso) -> ResultadoAnalisis:
     correccion = ""
     for _ in range(INTENTOS):
         respuesta = pedir_estructurado(
-            INSTRUCCIONES_ANALISIS + correccion, entrada, RespuestaAnalisis, esfuerzo="medium",
+            INSTRUCCIONES_ANALISIS + correccion, entrada, RespuestaAnalisis, esfuerzo=ThinkingLevel.MEDIUM,
         )
         try:
             return aplicar_salvaguardas(

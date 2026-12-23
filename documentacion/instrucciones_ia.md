@@ -43,11 +43,9 @@ Una instrucción pide un comportamiento; el código lo garantiza.
 
 ## Modelo
 
-La variable `CLAUDE_MODELO` define el modelo de todas las tareas: `claude-opus-5-6`, que admite imágenes, salidas estructuradas y herramientas. El esfuerzo es medio para analizar un caso y bajo para lo demás.
+La variable `GEMINI_MODELO` define el modelo de todas las tareas: `gemini-3.8-flash`, que admite imágenes, salidas estructuradas y funciones. El nivel de razonamiento es medio para analizar un caso y bajo para lo demás.
 
-Claude puede rechazar por error una solicitud legítima. En ese caso la API la reintenta con otro modelo de Claude. Ese respaldo se define en `cliente_claude.py`.
-
-Anthropic conserva durante 30 días las solicitudes a este modelo.
+En el nivel gratuito, Google puede usar el contenido enviado para mejorar sus productos. Con datos reales corresponde el nivel de pago, que no lo hace. Las solicitudes van con `store=False`.
 
 ## Cambiar una instrucción
 

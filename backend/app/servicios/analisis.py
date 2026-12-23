@@ -70,7 +70,7 @@ def ejecutar_analisis(solicitud: SolicitudAnalisis, usuario_id: str) -> Analisis
         "captura_id": captura.get("id"), "orden_id": orden.id if orden else None,
         "solicitado_por": usuario_id, "resumen_analisis": resultado.resumen,
         "justificacion": resultado.justificacion, "nivel_confianza": resultado.nivel_confianza,
-        "modelo_utilizado": obtener_configuracion().claude_modelo,
+        "modelo_utilizado": obtener_configuracion().gemini_modelo,
         "version_instrucciones": VERSION_INSTRUCCIONES,
         "requiere_revision": resultado.requiere_revision_humana,
         "resultado_validado": resultado.model_dump(mode="json"),

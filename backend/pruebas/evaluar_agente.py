@@ -1,7 +1,7 @@
-"""Evaluación del agente con Claude real sobre las órdenes de demostración.
+"""Evaluación del agente con Gemini real sobre las órdenes de demostración.
 
-Solo lee la base de datos: no guarda análisis ni incidencias. Tiene un costo
-pequeño en la API de Claude. Necesita backend/.env completo y datos_demo.sql recién
+Solo lee la base de datos: no guarda análisis ni incidencias. Consume
+cuota de la API de Gemini. Necesita backend/.env completo y datos_demo.sql recién
 ejecutado. Desde backend/:
 
     python -m pruebas.evaluar_agente

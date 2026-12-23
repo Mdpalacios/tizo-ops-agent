@@ -19,14 +19,14 @@ Proyecto para el «Challenge Tizo: AI First». **Todos los datos son ficticios.*
 | Carpeta | Contenido | Se publica en |
 |---|---|---|
 | `frontend/` | Aplicación web instalable: Next.js, TypeScript y Tailwind | Vercel |
-| `backend/` | API: FastAPI, reglas de operación y agente con Claude | Render |
+| `backend/` | API: FastAPI, reglas de operación y agente con Gemini | Render |
 | `base_datos/` | Esquema y datos de demostración de PostgreSQL | Supabase |
 | `automatizaciones/flujos/` | Tres flujos exportados | n8n |
 | `documentacion/` | [Arquitectura](documentacion/arquitectura.md), [instrucciones de la IA](documentacion/instrucciones_ia.md) y [guía de usuario](documentacion/guia_usuario.md) | |
 
 ## Ejecutar en local
 
-Necesitas Python 3.13, Node.js 22 o posterior, un proyecto de Supabase y acceso a la API de Claude con saldo. La suscripción de claude.ai no la incluye.
+Necesitas Python 3.13, Node.js 22 o posterior, un proyecto de Supabase y una clave de la API de Gemini. La suscripción Google AI Pro no cubre la API, que tiene un nivel gratuito y otro de pago.
 
 ### 1. Base de datos
 
@@ -49,7 +49,7 @@ El rol `consulta` permite ver la información sin registrar ni decidir. Desactiv
 
 ### 3. Backend
 
-Copia `.env.example` como `backend/.env` y complétalo. La clave de Claude se crea en [platform.claude.com](https://platform.claude.com). Si falta una variable obligatoria, el servicio no arranca y dice cuál es.
+Copia `.env.example` como `backend/.env` y complétalo. La clave de Gemini se crea en [Google AI Studio](https://aistudio.google.com/api-keys). Si falta una variable obligatoria, el servicio no arranca y dice cuál es.
 
 ```bash
 cd backend
@@ -78,7 +78,7 @@ El orden importa, porque cada servicio necesita la dirección del anterior.
 
 1. **Supabase.** Sigue los pasos 1 y 2 de la sección anterior.
 2. **Vercel.** Importa el repositorio con `frontend` como directorio raíz. Agrega las tres variables `NEXT_PUBLIC_…`. La del backend es `https://tizo-ops-agent-api.onrender.com`, salvo que Render asigne otra.
-3. **Render.** En **New > Blueprint**, elige el repositorio. Render lee `render.yaml` y pide las claves de Supabase y Claude, la dirección de Vercel (`ORIGENES_PERMITIDOS`) y la del webhook (`N8N_URL`). Comprueba que `/api/salud` responda.
+3. **Render.** En **New > Blueprint**, elige el repositorio. Render lee `render.yaml` y pide las claves de Supabase y Gemini, la dirección de Vercel (`ORIGENES_PERMITIDOS`) y la del webhook (`N8N_URL`). Comprueba que `/api/salud` responda.
 4. **n8n.**
    - Crea una credencial **Header Auth** con el nombre de cabecera `X-Clave-Automatizacion` y el valor de `N8N_CLAVE_WEBHOOK` que generó Render.
    - Importa los tres archivos de `automatizaciones/flujos/` y elige esa credencial en el webhook y en cada nodo HTTP.
@@ -93,7 +93,7 @@ En el plan gratuito de Render el servicio se duerme cuando no recibe visitas y l
 cd backend
 ruff check .
 python -m pytest
-python -m pruebas.evaluar_agente   # Claude real, con un costo pequeño
+python -m pruebas.evaluar_agente   # Gemini real, consume cuota
 
 cd ../frontend
 npm run lint
@@ -101,7 +101,7 @@ npm run build
 ```
 
 - Las pruebas de reglas no necesitan red.
-- Las de integración usan un Supabase **local** y se omiten si no está. Requieren `psql`, y se activan con `PRUEBAS_SUPABASE_URL`, `PRUEBAS_SUPABASE_CLAVE` y `PRUEBAS_BASE_DATOS`. Usan un doble de Claude, que nunca se ejecuta en la aplicación.
+- Las de integración usan un Supabase **local** y se omiten si no está. Requieren `psql`, y se activan con `PRUEBAS_SUPABASE_URL`, `PRUEBAS_SUPABASE_CLAVE` y `PRUEBAS_BASE_DATOS`. Usan un doble de Gemini, que nunca se ejecuta en la aplicación.
 - `evaluar_agente` mide la calidad de la IA con ocho casos, entre ellos una orden sana, una que no existe y una instrucción escondida.
 
 ## Si algo falla
@@ -110,7 +110,7 @@ npm run build
 |---|---|
 | Entra, pero la aplicación dice que la cuenta no está activa | El `UPDATE` del paso 2 |
 | La aplicación no conecta con el servidor | `ORIGENES_PERMITIDOS` debe ser la dirección de Vercel exacta, sin barra final |
-| «La clave de Claude no es válida» o falta de saldo | `ANTHROPIC_API_KEY` en Render y el saldo de la cuenta |
+| «La clave de Gemini no es válida» o límite de uso | `GEMINI_API_KEY` en Render y la cuota en Google AI Studio |
 | No llegan avisos | Que el flujo 1 esté activo, `N8N_URL` y la credencial. El historial muestra los avisos fallidos |
 | La cámara no abre | El permiso del navegador y que la dirección use HTTPS |
 

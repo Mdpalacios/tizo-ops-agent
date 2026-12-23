@@ -1,7 +1,7 @@
 """Preparación de las pruebas.
 
 Las pruebas de reglas no necesitan nada. Las de integración usan un Supabase
-local (nunca el de producción) y un doble de Claude; se omiten si no están
+local (nunca el de producción) y un doble de Gemini; se omiten si no están
 PRUEBAS_SUPABASE_URL, PRUEBAS_SUPABASE_CLAVE y PRUEBAS_BASE_DATOS.
 """
 
@@ -13,24 +13,24 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from pruebas.doble_claude import DobleClaude
+from pruebas.doble_gemini import DobleGemini
 
 CLAVE_AUTOMATIZACION = "clave-de-pruebas-automatizacion"
 RAIZ = Path(__file__).resolve().parents[2]
-doble_compartido = DobleClaude()
+doble_compartido = DobleGemini()
 
 os.environ.update({
     "SUPABASE_URL": os.getenv("PRUEBAS_SUPABASE_URL", "http://127.0.0.1:1"),
     "SUPABASE_CLAVE_SERVIDOR": os.getenv("PRUEBAS_SUPABASE_CLAVE", "sin-configurar"),
-    "ANTHROPIC_API_KEY": "clave-de-pruebas", "ANTHROPIC_BASE_URL": doble_compartido.url,
-    "CLAUDE_MODELO": "doble",
+    "GEMINI_API_KEY": "clave-de-pruebas", "GOOGLE_GEMINI_BASE_URL": doble_compartido.url,
+    "GEMINI_MODELO": "doble",
     "N8N_URL": "", "N8N_CLAVE_WEBHOOK": CLAVE_AUTOMATIZACION,
 })
 
 
 @pytest.fixture
-def doble() -> DobleClaude:
-    """Doble de Claude con sus respuestas iniciales."""
+def doble() -> DobleGemini:
+    """Doble de Gemini con sus respuestas iniciales."""
     doble_compartido.restablecer()
     return doble_compartido
 

@@ -1,8 +1,8 @@
-"""Doble de Claude para pruebas automáticas. No se usa en la aplicación.
+"""Doble de Gemini para pruebas automáticas. No se usa en la aplicación.
 
-Es un servidor HTTP con la misma forma que la API de Claude y respuestas
+Es un servidor HTTP con la misma forma que la API de Gemini y respuestas
 fijas. Permite probar todo el recorrido sin costo ni conexión. No mide la
-calidad de la IA: para eso está evaluar_agente.py, que usa Claude de verdad.
+calidad de la IA: para eso está evaluar_agente.py, que usa Gemini de verdad.
 """
 
 import json
@@ -32,7 +32,7 @@ ANALISIS = {
 RESUMEN = {"titular": "Hay órdenes con retraso.", "resumen": "Revisa primero las urgentes.", "prioridades": ["TZ-1025"]}
 
 
-class DobleClaude:
+class DobleGemini:
     """Servidor local cuyas respuestas puede cambiar cada prueba."""
 
     def __init__(self) -> None:
@@ -40,7 +40,7 @@ class DobleClaude:
         doble = self
 
         class Manejador(BaseHTTPRequestHandler):
-            """Atiende la ruta de mensajes, la única que usa el backend."""
+            """Atiende la ruta de generación, la única que usa el backend."""
 
             def do_POST(self) -> None:
                 cuerpo = self.rfile.read(int(self.headers["Content-Length"]))
@@ -61,7 +61,7 @@ class DobleClaude:
     def restablecer(self) -> None:
         """Vuelve a las respuestas iniciales."""
         self.codigo_http = 200
-        self.motivo = "end_turn"
+        self.motivo = "STOP"
         self.vision, self.resumen = dict(VISION), dict(RESUMEN)
         self.analisis: list[dict] = [dict(ANALISIS)]
         self.solicitudes: list[dict] = []
@@ -69,7 +69,7 @@ class DobleClaude:
     def responder(self, solicitud: dict) -> dict:
         """Elige la respuesta según los campos del esquema que pidió el backend."""
         self.solicitudes.append(solicitud)
-        campos = solicitud["output_config"].get("format", {}).get("schema", {}).get("properties", {})
+        campos = solicitud["generationConfig"].get("responseJsonSchema", {}).get("properties", {})
         if "texto_extraido" in campos:
             texto = json.dumps(self.vision)
         elif "tipo_accion" in campos:
@@ -77,19 +77,14 @@ class DobleClaude:
             texto = json.dumps(siguiente)
         elif "titular" in campos:
             texto = json.dumps(self.resumen)
-        elif isinstance(solicitud["messages"][-1]["content"], list):
+        elif "functionResponse" in solicitud["contents"][-1]["parts"][0]:
             texto = "La orden TZ-1024 no tiene repartidor asignado."
         else:
-            return self._envolver({
-                "type": "tool_use", "id": "toolu_1", "name": "consultar_orden",
-                "input": {"codigo_orden": "TZ-1024"},
-            }, "tool_use")
-        return self._envolver({"type": "text", "text": texto}, self.motivo)
+            llamada = {"id": "llamada_1", "name": "consultar_orden", "args": {"codigo_orden": "TZ-1024"}}
+            return self._envolver({"functionCall": llamada, "thoughtSignature": "ZmlybWE="}, "STOP")
+        return self._envolver({"text": texto}, self.motivo)
 
     @staticmethod
-    def _envolver(bloque: dict, motivo: str) -> dict:
-        """Estructura mínima de un mensaje de Claude."""
-        return {
-            "id": "msg_1", "type": "message", "role": "assistant", "model": "doble", "content": [bloque],
-            "stop_reason": motivo, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
-        }
+    def _envolver(parte: dict, motivo: str) -> dict:
+        """Estructura mínima de una respuesta de Gemini."""
+        return {"candidates": [{"content": {"role": "model", "parts": [parte]}, "finishReason": motivo}]}

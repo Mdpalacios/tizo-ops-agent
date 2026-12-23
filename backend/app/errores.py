@@ -26,7 +26,7 @@ class NoEncontrado(ErrorOperativo):
 
 
 class ServicioIaNoDisponible(ErrorOperativo):
-    """Claude no respondió o devolvió un resultado que no se puede usar."""
+    """Gemini no respondió o devolvió un resultado que no se puede usar."""
 
     def __init__(self, mensaje: str) -> None:
         super().__init__(mensaje, 502)

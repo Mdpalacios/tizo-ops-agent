@@ -1,4 +1,4 @@
-"""Recorrido completo contra un Supabase local y un doble de Claude."""
+"""Recorrido completo contra un Supabase local y un doble de Gemini."""
 
 import os
 
@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from pruebas.conftest import CLAVE_AUTOMATIZACION
-from pruebas.doble_claude import ANALISIS
+from pruebas.doble_gemini import ANALISIS
 
 DESCRIPCION = "La orden TZ 1026. El cliente dice que ya pagó."
 N8N = {"X-Clave-Automatizacion": CLAVE_AUTOMATIZACION}
@@ -135,16 +135,16 @@ def test_respuesta_con_orden_inventada_se_reintenta(api, doble, analista):
     assert api.post("/api/agente/analizar", headers=analista, json={"codigoOrden": "TZ-1028"}).status_code == 502
 
 
-def test_fallo_de_claude_se_puede_reintentar(api, doble, analista, foto_jpg):
+def test_fallo_de_gemini_se_puede_reintentar(api, doble, analista, foto_jpg):
     doble.codigo_http = 401
     respuesta = capturar(api, analista, foto_jpg)
-    assert respuesta.status_code == 502 and "clave de Claude" in respuesta.json()["mensaje"]
+    assert respuesta.status_code == 502 and "clave de Gemini" in respuesta.json()["mensaje"]
     doble.codigo_http = 200
     assert capturar(api, analista, foto_jpg).json()["estadoCaptura"] == "procesada"
 
 
 def test_respuesta_rechazada_no_se_guarda(api, doble, analista):
-    doble.motivo = "refusal"
+    doble.motivo = "SAFETY"
     respuesta = api.post("/api/agente/analizar", headers=analista, json={"codigoOrden": "TZ-1028"})
     assert respuesta.status_code == 502
 
@@ -160,8 +160,8 @@ def test_asistente_consulta_registros(api, doble, analista):
     respuesta = api.post("/api/agente/consultar", headers=analista, json={
         "mensajes": [{"autor": "persona", "texto": "¿Qué pasa con la TZ-1024?"}]}).json()
     assert respuesta["consultasRealizadas"] == ["Orden TZ-1024"]
-    salida = doble.solicitudes[-1]["messages"][-1]["content"][0]
-    assert "pendiente_asignacion" in salida["content"]
+    salida = doble.solicitudes[-1]["contents"][-1]["parts"][0]["functionResponse"]
+    assert "pendiente_asignacion" in str(salida["response"])
 
 
 def test_permisos(api, doble, lector, inactivo):

@@ -16,7 +16,7 @@ from app.reglas.codigos import extraer_codigos, normalizar_codigo, ocultar_tarje
 from app.reglas.comparacion import comparar_fotografia, leer_monto
 from app.reglas.deteccion import detectar_alertas
 from app.reglas.salvaguardas import RespuestaNoFiable, aplicar_salvaguardas
-from pruebas.doble_claude import ANALISIS, VISION
+from pruebas.doble_gemini import ANALISIS, VISION
 
 AHORA = datetime(2026, 12, 22, 18, 0, tzinfo=UTC)
 

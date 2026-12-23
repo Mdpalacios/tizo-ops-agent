@@ -1,8 +1,8 @@
-"""Lectura de fotografías con Claude."""
+"""Lectura de fotografías con Gemini."""
 
-import base64
+from google.genai import types
 
-from app.agentes.cliente_claude import pedir_estructurado
+from app.agentes.cliente_gemini import pedir_estructurado
 from app.agentes.instrucciones import INSTRUCCIONES_VISION
 from app.esquemas.ia import RespuestaVision
 from app.reglas.archivos import ArchivoValidado
@@ -11,13 +11,11 @@ from app.reglas.codigos import ocultar_tarjetas
 
 def leer_fotografia(fotografia: ArchivoValidado) -> RespuestaVision:
     """Extrae texto, campos y descripción de la imagen."""
-    imagen = base64.b64encode(fotografia.contenido).decode()
     lectura = pedir_estructurado(
         INSTRUCCIONES_VISION,
         [
-            {"type": "image",
-             "source": {"type": "base64", "media_type": fotografia.tipo_mime, "data": imagen}},
-            {"type": "text", "text": "Lee esta fotografía."},
+            types.Part.from_bytes(data=fotografia.contenido, mime_type=fotografia.tipo_mime),
+            "Lee esta fotografía.",
         ],
         RespuestaVision,
     )

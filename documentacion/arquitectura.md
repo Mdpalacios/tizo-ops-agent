@@ -7,7 +7,7 @@ flowchart LR
     A[Celular del analista<br/>PWA en Vercel] -->|sesión| S[(Supabase<br/>Auth, PostgreSQL, Storage)]
     A -->|foto, texto, decisiones| F[FastAPI en Render]
     F -->|datos y evidencias| S
-    F -->|visión y razonamiento| C[API de Claude]
+    F -->|visión y razonamiento| C[API de Gemini]
     F -->|nueva incidencia| N[n8n]
     N -->|seguimiento y resumen| F
 ```
@@ -17,7 +17,7 @@ Toda la lógica pasa por FastAPI. El navegador solo habla con Supabase para inic
 ## Recorrido de una captura
 
 1. El celular envía la fotografía, la descripción o ambas a `POST /api/capturas`.
-2. La API valida el contenido real de la fotografía, la guarda y pide a Claude que la lea.
+2. La API valida el contenido real de la fotografía, la guarda y pide a Gemini que la lea.
 3. El analista corrige lo leído y elige la orden.
 4. `POST /api/agente/analizar` consulta la orden, aplica las reglas y compara la fotografía con los registros.
 5. El modelo recibe un JSON con los hechos verificados separados de lo reportado. Las salvaguardas revisan su respuesta.

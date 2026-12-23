@@ -1,4 +1,4 @@
-"""Contratos con Claude y resultado final del análisis.
+"""Contratos con Gemini y resultado final del análisis.
 
 Hay dos niveles:
   * «Respuesta...»: lo que el modelo debe devolver (salida estructurada).

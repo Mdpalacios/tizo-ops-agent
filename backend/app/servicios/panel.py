@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from datetime import UTC, datetime
 
-from app.agentes.cliente_claude import pedir_estructurado
+from app.agentes.cliente_gemini import pedir_estructurado
 from app.agentes.instrucciones import INSTRUCCIONES_RESUMEN
 from app.base_datos.conexion import obtener_supabase, registrar_accion
 from app.configuracion import obtener_configuracion
@@ -53,7 +53,7 @@ def generar_reporte() -> ReporteOperativo:
     )
     supabase = obtener_supabase()
     fila = supabase.table("reportes_operativos").insert({
-        **resumen.model_dump(), "indicadores": datos, "modelo_utilizado": obtener_configuracion().claude_modelo,
+        **resumen.model_dump(), "indicadores": datos, "modelo_utilizado": obtener_configuracion().gemini_modelo,
     }).execute().data[0]
     supabase.table("notificaciones").insert({
         "tipo_notificacion": "resumen_operativo", "titulo": "Resumen operativo listo",
