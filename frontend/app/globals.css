@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* Colores y tipografía de la aplicación. */
+@theme inline {
+  --font-sans: var(--fuente-principal), system-ui, sans-serif;
+  --color-fondo: #f3f5f2;
+  --color-superficie: #ffffff;
+  --color-borde: #d9dfd8;
+  --color-tinta: #17231d;
+  --color-tinta-suave: #55645b;
+  --color-marca: #0c5a45;
+  --color-marca-oscura: #084233;
+  --color-marca-clara: #e0efe8;
+  --color-critica: #a81c1c;
+  --color-critica-clara: #fbe4e2;
+  --color-alta: #a8480a;
+  --color-alta-clara: #fdeadb;
+  --color-media: #755800;
+  --color-media-clara: #f8efcf;
+  --color-baja: #41596a;
+  --color-baja-clara: #e4ebf0;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+}
+
+/* Foco visible para quien navega con teclado. */
+:focus-visible {
+  outline: 3px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
