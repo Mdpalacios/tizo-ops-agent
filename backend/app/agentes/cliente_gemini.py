@@ -38,6 +38,8 @@ def traducir_error(error: Exception) -> ServicioIaNoDisponible:
         return ServicioIaNoDisponible("No se pudo conectar con Gemini. Intenta de nuevo.")
     if error.code in (401, 403) or "API_KEY_INVALID" in str(error):
         return ServicioIaNoDisponible("La clave de Gemini no es válida. Revisa la configuración del servidor.")
+    if error.code == 402:
+        return ServicioIaNoDisponible("La cuenta de Gemini no tiene saldo. Revisa la facturación en Google AI Studio.")
     if error.code == 404:
         return ServicioIaNoDisponible("El modelo de Gemini configurado no está disponible para esta cuenta.")
     if error.code == 429:
