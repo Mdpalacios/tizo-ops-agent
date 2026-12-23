@@ -35,6 +35,8 @@ En el editor SQL de un proyecto **nuevo** de Supabase, ejecuta en este orden:
 1. `base_datos/esquema.sql`, una sola vez. Crea tablas, funciones, permisos y el almacén privado de evidencias.
 2. `base_datos/datos_demo.sql`. Puedes repetirlo: restablece las órdenes de demostración con horas relativas al momento actual.
 
+**Si la base ya existía,** no repitas `esquema.sql`: ejecuta en orden los archivos de `base_datos/migraciones/` que todavía no hayas aplicado, antes de publicar el backend nuevo. Cada cambio futuro del esquema se agrega como una migración numerada y también en `esquema.sql`.
+
 ### 2. Cuenta del analista
 
 1. En **Authentication > Users > Add user**, crea la cuenta con correo y contraseña, y márcala como confirmada.
@@ -97,9 +99,11 @@ python -m pruebas.evaluar_agente   # Gemini real, consume cuota
 
 cd ../frontend
 npm run lint
+npm test
 npm run build
 ```
 
+- GitHub Actions ejecuta todo lo anterior, incluidas las de integración, salvo `evaluar_agente`.
 - Las pruebas de reglas no necesitan red.
 - Las de integración usan un Supabase **local** y se omiten si no está. Requieren `psql`, y se activan con `PRUEBAS_SUPABASE_URL`, `PRUEBAS_SUPABASE_CLAVE` y `PRUEBAS_BASE_DATOS`. Usan un doble de Gemini, que nunca se ejecuta en la aplicación.
 - `evaluar_agente` mide la calidad de la IA con ocho casos, entre ellos una orden sana, una que no existe y una instrucción escondida.
