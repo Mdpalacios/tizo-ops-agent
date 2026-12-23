@@ -12,7 +12,10 @@ _PATRON_CODIGO = re.compile(
     r"(\d{3,8}|\d{1,2}(?:[\s.,]\d{1,3}){1,3})\b", re.IGNORECASE,
 )
 # Una secuencia de 13 a 19 dígitos puede ser un número de tarjeta.
-_PATRON_TARJETA = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+# Seguidos o con un separador; o en grupos (4-4-4-4 y 4-6-5) con puntos o varios espacios.
+_PATRON_TARJETA = re.compile(
+    r"(?<!\d)(?:(?:\d{4}[ .\-]{1,3}){3}\d{1,7}|\d{4}[ .\-]{1,3}\d{6}[ .\-]{1,3}\d{5}|(?:\d[ -]?){12,18}\d)(?!\d)"
+)
 
 
 def extraer_codigos(*textos: str | None) -> list[str]:

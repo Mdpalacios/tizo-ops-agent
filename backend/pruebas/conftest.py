@@ -66,7 +66,8 @@ def _crear_cuenta(correo: str, rol: str, activo: bool) -> dict[str, str]:
     administracion = obtener_supabase().auth.admin
     for usuario in administracion.list_users():
         if usuario.email == correo:
-            obtener_supabase().table("registro_acciones").delete().eq("usuario_id", usuario.id).execute()
+            borrar = f"DELETE FROM public.registro_acciones WHERE usuario_id = '{usuario.id}'"
+            subprocess.run(["psql", os.environ["PRUEBAS_BASE_DATOS"], "-q", "-c", borrar], check=True)
             obtener_supabase().table("analisis_ia").delete().eq("solicitado_por", usuario.id).execute()
             administracion.delete_user(usuario.id)
     usuario = administracion.create_user(

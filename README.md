@@ -118,4 +118,6 @@ npm run build
 
 - Las claves viven solo en Render y n8n. El navegador recibe únicamente la clave pública de Supabase.
 - Las evidencias están en un almacén privado y se ven con enlaces temporales. Se eliminan a los 90 días (`DIAS_RETENCION_EVIDENCIAS`).
-- Los números que parecen tarjetas se ocultan en los textos antes de guardarlos o analizarlos. La fotografía original se conserva tal como se tomó: evita fotografiar tarjetas.
+- Los números que parecen tarjetas se ocultan en los textos antes de guardarlos o analizarlos. La fotografía original se conserva tal como se tomó y se envía a Gemini: evita fotografiar tarjetas. Con datos reales usa el nivel de pago de Gemini.
+- El backend solo puede agregar entradas a la bitácora; no puede editarlas ni borrarlas.
+- Cada cuenta puede hacer 20 solicitudes a la IA por minuto.

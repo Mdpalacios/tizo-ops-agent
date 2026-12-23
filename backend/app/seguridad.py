@@ -71,6 +71,23 @@ def exigir_analista(persona: Persona) -> Perfil:
 
 Analista = Annotated[Perfil, Depends(exigir_analista)]
 
+MAXIMO_IA_POR_MINUTO = 20
+# shortcut: vive en memoria de un solo proceso; con varias instancias, llevarlo a la base de datos.
+_usos_ia: dict[str, list[float]] = {}
+
+
+def limitar_uso_ia(analista: Analista) -> Perfil:
+    """Impide que una cuenta agote la cuota de la IA."""
+    ahora = time.monotonic()
+    usos = [momento for momento in _usos_ia.get(analista.id, []) if ahora - momento < 60]
+    if len(usos) >= MAXIMO_IA_POR_MINUTO:
+        raise ErrorOperativo("Hiciste muchas solicitudes seguidas. Espera un minuto.", 429)
+    _usos_ia[analista.id] = [*usos, ahora]
+    return analista
+
+
+AnalistaIa = Annotated[Perfil, Depends(limitar_uso_ia)]
+
 
 def exigir_automatizacion(x_clave_automatizacion: Annotated[str, Header()] = "") -> None:
     """Autentica a n8n con la clave compartida, en tiempo constante."""

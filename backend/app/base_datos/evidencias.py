@@ -1,8 +1,9 @@
 """Archivos de evidencia en el bucket privado de Supabase Storage."""
 
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
-from app.base_datos.conexion import obtener_supabase
+from app.base_datos.conexion import ejecutar_funcion, obtener_supabase
 from app.configuracion import obtener_configuracion
 from app.esquemas.gestion import Evidencia
 from app.reglas.archivos import ArchivoValidado
@@ -41,18 +42,46 @@ def listar_evidencias(captura_id: str) -> list[Evidencia]:
     ]
 
 
+def _es_uuid(texto: str) -> bool:
+    try:
+        UUID(texto)
+    except ValueError:
+        return False
+    return True
+
+
+def _eliminar_huerfanos() -> int:
+    """Borra archivos de capturas que ya no existen (p. ej. al recargar la demostración)."""
+    carpetas: list[str] = []
+    while pagina := _bucket().list("", {"limit": 100, "offset": len(carpetas)}):
+        carpetas += [elemento["name"] for elemento in pagina]
+    candidatas = [nombre for nombre in carpetas if _es_uuid(nombre)]
+    total = 0
+    for inicio in range(0, len(candidatas), 100):
+        lote = candidatas[inicio:inicio + 100]
+        filas = obtener_supabase().table("capturas_operativas").select("id").in_("id", lote).execute().data
+        for carpeta in set(lote) - {fila["id"] for fila in filas}:
+            rutas = [f"{carpeta}/{archivo['name']}" for archivo in _bucket().list(carpeta)]
+            if rutas:
+                _bucket().remove(rutas)
+                total += len(rutas)
+    return total
+
+
 def eliminar_evidencias_vencidas() -> int:
     """Aplica la política de retención. Conserva la referencia, no el archivo."""
     limite = datetime.now(UTC) - timedelta(days=obtener_configuracion().dias_retencion_evidencias)
     total = 0
     while True:
         filas = (
-            obtener_supabase().table("archivos_evidencia").select("id, ruta_almacenamiento")
+            obtener_supabase().table("archivos_evidencia").select("id, captura_id, ruta_almacenamiento")
             .is_("eliminado_en", "null").lt("creado_en", limite.isoformat()).limit(100).execute().data
         )
         if not filas:
-            return total
+            return total + _eliminar_huerfanos()
         _bucket().remove([fila["ruta_almacenamiento"] for fila in filas])
+        # Antes de marcarlas: si falla, se reintenta en la siguiente ejecución.
+        ejecutar_funcion("purgar_lecturas", {"p_capturas": [fila["captura_id"] for fila in filas]})
         obtener_supabase().table("archivos_evidencia").update(
             {"eliminado_en": datetime.now(UTC).isoformat()}
         ).in_("id", [fila["id"] for fila in filas]).execute()

@@ -526,6 +526,18 @@ BEGIN
 END;
 $$;
 
+-- Borra lo leído de las fotografías que la retención elimina.
+CREATE FUNCTION public.purgar_lecturas(p_capturas UUID[]) RETURNS VOID
+LANGUAGE sql SET search_path = '' AS $$
+    UPDATE public.capturas_operativas
+    SET datos_fotografia = datos_fotografia
+        || '{"texto_extraido": "", "descripcion_visual": "", "referencia_visible": null}'::JSONB
+    WHERE id = ANY (p_capturas) AND datos_fotografia IS NOT NULL;
+    UPDATE public.analisis_ia
+    SET contexto_enviado = contexto_enviado #- '{contenido_reportado,lectura_fotografia}'
+    WHERE captura_id = ANY (p_capturas);
+$$;
+
 -- Nadie salvo el backend puede ejecutar estas funciones.
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
@@ -565,6 +577,9 @@ BEGIN
     END LOOP;
 END;
 $$;
+
+-- La bitácora solo admite inserciones, también para la clave de servidor.
+REVOKE UPDATE, DELETE, TRUNCATE ON public.registro_acciones FROM service_role;
 
 -- Cada persona solo ve su propio perfil.
 ALTER TABLE public.perfiles ENABLE ROW LEVEL SECURITY;

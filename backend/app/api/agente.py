@@ -11,7 +11,7 @@ from app.esquemas.gestion import (
     Incidencia, Recomendacion, RegistroIncidencia, RespuestaAsistente, ResultadoDeteccion, SolicitudAnalisis,
 )
 from app.modelos.catalogos import EstadoIncidencia, NivelPrioridad
-from app.seguridad import Analista, Persona
+from app.seguridad import Analista, AnalistaIa, Persona
 from app.servicios import incidencias
 from app.servicios.analisis import ejecutar_analisis
 from app.servicios.avisos import avisar_nueva_incidencia
@@ -20,13 +20,13 @@ enrutador = APIRouter(prefix="/api", tags=["Agente"])
 
 
 @enrutador.post("/agente/analizar")
-def analizar(solicitud: SolicitudAnalisis, analista: Analista) -> Analisis:
+def analizar(solicitud: SolicitudAnalisis, analista: AnalistaIa) -> Analisis:
     """Analiza una captura, una orden o una incidencia existente."""
     return ejecutar_analisis(solicitud, analista.id)
 
 
 @enrutador.post("/agente/consultar")
-def consultar(consulta: ConsultaAsistente, _: Analista) -> RespuestaAsistente:
+def consultar(consulta: ConsultaAsistente, _: AnalistaIa) -> RespuestaAsistente:
     """Conversación con el asistente de solo lectura."""
     return responder_consulta(consulta.mensajes)
 

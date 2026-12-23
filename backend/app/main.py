@@ -2,12 +2,14 @@
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api import agente, automatizaciones, capturas, operacion
 from app.configuracion import obtener_configuracion
 from app.errores import registrar_manejadores
+from app.reglas.archivos import MAXIMO_BYTES_FOTOGRAFIA
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 # httpx registra cada URL, incluidos los códigos consultados: solo interesan sus fallos.
@@ -27,6 +29,18 @@ aplicacion = FastAPI(
 )
 
 registrar_manejadores(aplicacion)
+
+MAXIMO_CUERPO = MAXIMO_BYTES_FOTOGRAFIA + 1024 * 1024
+
+
+@aplicacion.middleware("http")
+async def limitar_cuerpo(solicitud: Request, continuar):
+    """Rechaza envíos enormes antes de leerlos, incluso sin sesión."""
+    # shortcut: solo mira Content-Length; un envío por partes lo limita el proxy de Render.
+    if int(solicitud.headers.get("content-length") or 0) > MAXIMO_CUERPO:
+        return JSONResponse({"mensaje": "El envío es demasiado grande."}, status_code=413)
+    return await continuar(solicitud)
+
 
 # CORS se agrega al final para que envuelva también las respuestas de error.
 aplicacion.add_middleware(

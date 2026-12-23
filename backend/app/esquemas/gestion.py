@@ -1,13 +1,17 @@
 """Capturas, incidencias, decisiones, historial, indicadores y asistente."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 
 from app.esquemas.base import EsquemaApi
 from app.esquemas.ia import ResultadoAnalisis
 from app.modelos.catalogos import EstadoIncidencia, NivelPrioridad, TipoIncidencia
+
+# Sigue siendo texto, pero un valor que no es UUID se rechaza antes de llegar a la base.
+Identificador = Annotated[str, AfterValidator(lambda valor: str(UUID(valor)))]
 
 # --------------------------------------------------------------- Personas
 
@@ -43,9 +47,9 @@ class Captura(EsquemaApi):
 class SolicitudAnalisis(EsquemaApi):
     """Qué se analiza: una captura revisada, una orden o una incidencia."""
 
-    id_captura: str | None = None
+    id_captura: Identificador | None = None
     codigo_orden: str | None = Field(default=None, max_length=20)
-    id_incidencia: str | None = None
+    id_incidencia: Identificador | None = None
     descripcion_operador: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
@@ -73,7 +77,7 @@ class Analisis(EsquemaApi):
 class RegistroIncidencia(EsquemaApi):
     """Confirmación humana: el análisis pasa a ser una incidencia."""
 
-    id_analisis: str
+    id_analisis: Identificador
     tipo_incidencia: TipoIncidencia
     nivel_prioridad: NivelPrioridad
     descripcion: str = Field(min_length=5, max_length=2000)

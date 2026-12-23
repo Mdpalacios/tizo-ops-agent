@@ -20,7 +20,7 @@ def leer_fotografia(fotografia: ArchivoValidado) -> RespuestaVision:
         RespuestaVision,
     )
     # Segunda barrera: el modelo tiene la instrucción de no copiar tarjetas.
+    campos = ("texto_extraido", "descripcion_visual", "referencia_visible", "comercio_visible", "fecha_visible")
     return lectura.model_copy(update={
-        "texto_extraido": ocultar_tarjetas(lectura.texto_extraido),
-        "descripcion_visual": ocultar_tarjetas(lectura.descripcion_visual),
+        campo: ocultar_tarjetas(valor) for campo in campos if (valor := getattr(lectura, campo))
     })

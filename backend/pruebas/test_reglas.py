@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 
 from app.agentes.contexto import construir_contexto
+from app.base_datos import evidencias
 from app.base_datos.conexion import leer_todo
 from app.errores import ErrorOperativo
 from app.esquemas.ia import RespuestaAnalisis, RespuestaVision
@@ -257,3 +258,38 @@ def test_leer_todo_no_se_queda_en_la_primera_pagina():
             return self
 
     assert leer_todo(Consulta) == [0, 1, 2, 3, 4]
+
+
+# ------------------------------------------------------------- Privacidad
+
+
+@pytest.mark.parametrize("texto", [
+    "4111.1111.1111.1111", "4111  1111  1111  1111", "4111 - 1111 - 1111 - 1111", "3782.822463.10005",
+])
+def test_ocultar_tarjetas_con_otros_separadores(texto):
+    assert ocultar_tarjetas(texto) == "[número oculto]"
+
+
+def test_la_retencion_solo_borra_archivos_de_capturas_inexistentes(monkeypatch):
+    viva, huerfana = "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
+    borrados = []
+
+    class Bucket:
+        def list(self, ruta, opciones=None):
+            if ruta:
+                return [{"name": "fotografia.jpg"}]
+            return [{"name": n} for n in [viva, huerfana, "otra-cosa"]][opciones["offset"]:]
+
+        def remove(self, rutas):
+            borrados.extend(rutas)
+
+    class Tabla:
+        def __getattr__(self, _):
+            return lambda *a, **k: self
+
+        data = [{"id": viva}]
+
+    monkeypatch.setattr(evidencias, "_bucket", Bucket)
+    monkeypatch.setattr(evidencias, "obtener_supabase", Tabla)
+    assert evidencias._eliminar_huerfanos() == 1
+    assert borrados == [f"{huerfana}/fotografia.jpg"]
