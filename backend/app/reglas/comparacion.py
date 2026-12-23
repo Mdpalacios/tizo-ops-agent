@@ -51,7 +51,7 @@ def advertencias_fotografia(foto: RespuestaVision, orden: Orden | None) -> list[
     if not foto.es_legible:
         avisos.append("La fotografía no es legible. Conviene tomar otra con mejor luz y enfoque.")
     if foto.tipo_documento == TipoDocumento.COMPROBANTE_PAGO:
-        avisos.append("Una fotografía de un comprobante no confirma un pago. Manda el registro de pagos.")
+        avisos.append("Una fotografía de un comprobante no confirma un pago: solo lo confirma el registro de pagos.")
         if orden is not None and not pago_confirmado(orden):
             avisos.append("El registro de pagos no tiene un pago confirmado para esta orden.")
     if foto.tipo_documento == TipoDocumento.EVIDENCIA_ENTREGA and (

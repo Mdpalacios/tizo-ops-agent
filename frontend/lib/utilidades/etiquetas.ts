@@ -36,6 +36,7 @@ export const etiquetasEstadoOrden: Record<string, string> = {
 
 const etiquetasGenerales: Record<string, string> = {
   ...etiquetasEstadoOrden,
+  ...etiquetasTipo,
   // Pagos
   pendiente: "Pendiente",
   confirmado: "Confirmado",
@@ -61,11 +62,12 @@ const etiquetasGenerales: Record<string, string> = {
   cliente: "Cliente",
   comercio: "Comercio",
   repartidor: "Repartidor",
+  sistema: "Sistema",
+  operaciones: "Operaciones",
   equipo_pagos: "Equipo de pagos",
   // Fotografías
   etiqueta_orden: "Etiqueta de orden",
   comprobante_pago: "Comprobante de pago",
-  evidencia_entrega: "Evidencia de entrega",
   producto: "Producto",
   pantalla_operativa: "Pantalla operativa",
   otro: "Otro",

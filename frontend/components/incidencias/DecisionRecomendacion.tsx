@@ -71,8 +71,8 @@ export function DecisionRecomendacion({ recomendacion }: { recomendacion: Recome
       {!pendiente && (
         <p className="text-tinta-suave">
           {etiquetar(recomendacion.estadoRecomendacion)} por {recomendacion.decididaPor},{" "}
-          {formatearFecha(recomendacion.decididaEn)}.
-          {recomendacion.comentarioDecision && ` «${recomendacion.comentarioDecision}»`}
+          {formatearFecha(recomendacion.decididaEn)}
+          {recomendacion.comentarioDecision && `: «${recomendacion.comentarioDecision}»`}
         </p>
       )}
 

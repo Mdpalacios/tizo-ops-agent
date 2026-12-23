@@ -19,6 +19,7 @@ export function formatearFecha(fecha: string | null): string {
 /** «hace 45 minutos» */
 export function formatearAntiguedad(fecha: string): string {
   const minutos = Math.round((new Date(fecha).getTime() - Date.now()) / 60_000);
+  if (minutos === 0) return "ahora";
   if (Math.abs(minutos) < 60) return formatoRelativo.format(minutos, "minute");
   if (Math.abs(minutos) < 60 * 24) return formatoRelativo.format(Math.round(minutos / 60), "hour");
   return formatoRelativo.format(Math.round(minutos / 1440), "day");

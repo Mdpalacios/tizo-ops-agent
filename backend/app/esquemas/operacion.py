@@ -2,9 +2,15 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
+
+from pydantic import AfterValidator
 
 from app.esquemas.base import EsquemaApi
 from app.modelos.catalogos import NivelPrioridad, TipoIncidencia
+
+# PostgREST entrega 409.00 como 409.0: se devuelven siempre dos decimales.
+Monto = Annotated[Decimal, AfterValidator(lambda monto: monto.quantize(Decimal("0.01")))]
 
 
 class Comercio(EsquemaApi):
@@ -24,7 +30,7 @@ class Pago(EsquemaApi):
     referencia_transaccion: str
     metodo_pago: str
     estado_pago: str
-    monto: Decimal
+    monto: Monto
     moneda: str
     fecha_registro: datetime
     fecha_confirmacion: datetime | None = None
@@ -67,7 +73,7 @@ class Orden(EsquemaApi):
     resumen_pedido: str
     estado_orden: str
     estado_pago: str
-    monto_total: Decimal
+    monto_total: Monto
     moneda: str
     es_demostracion: bool
     fecha_creacion: datetime

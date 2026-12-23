@@ -10,6 +10,8 @@ from app.configuracion import obtener_configuracion
 from app.errores import registrar_manejadores
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# httpx registra cada URL, incluidos los códigos consultados: solo interesan sus fallos.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 configuracion = obtener_configuracion()
 en_produccion = configuracion.entorno == "produccion"

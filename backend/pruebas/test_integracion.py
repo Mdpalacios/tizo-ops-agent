@@ -97,7 +97,7 @@ def test_ordenes_y_alertas(api, analista):
         "TZ-1024": ["orden_sin_repartidor"], "TZ-1025": ["entrega_retrasada"],
         "TZ-1026": ["pago_pendiente"], "TZ-1028": ["pago_inconsistente"],
     }
-    assert ordenes["TZ-1024"]["montoTotal"] == "1250.0" or ordenes["TZ-1024"]["montoTotal"] == "1250.00"
+    assert ordenes["TZ-1024"]["montoTotal"] == "1250.00"
     assert api.get("/api/ordenes/TZ-9999", headers=analista).status_code == 404
     assert len(api.get("/api/ordenes?pais=Guatemala", headers=analista).json()) == 4
 

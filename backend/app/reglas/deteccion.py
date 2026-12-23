@@ -38,9 +38,11 @@ def _minutos_desde(momento: datetime, ahora: datetime) -> int:
 
 
 def _duracion(minutos: int) -> str:
-    """Expresa minutos de forma legible: «45 min», «3 h 10 min»."""
+    """Expresa minutos de forma legible: «45 min», «3 h», «3 h 10 min»."""
     horas, resto = divmod(minutos, 60)
-    return f"{horas} h {resto} min" if horas else f"{resto} min"
+    if not horas:
+        return f"{resto} min"
+    return f"{horas} h {resto} min" if resto else f"{horas} h"
 
 
 def pago_confirmado(orden: Orden) -> bool:

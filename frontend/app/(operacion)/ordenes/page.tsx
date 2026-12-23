@@ -30,7 +30,7 @@ export default function PaginaOrdenes() {
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <input type="search" aria-label="Buscar por código o comercio" placeholder="Código o comercio" value={busqueda} maxLength={60} onChange={(e) => setBusqueda(e.target.value)} className={`${clasesControl} col-span-2`} />
         <select aria-label="Estado de la orden" value={estadoOrden} onChange={(e) => setEstadoOrden(e.target.value)} className={clasesControl}>
-          <option value="">Todos los estados</option>
+          <option value="">Todo estado</option>
           {Object.entries(etiquetasEstadoOrden).map(([valor, texto]) => (
             <option key={valor} value={valor}>
               {texto}

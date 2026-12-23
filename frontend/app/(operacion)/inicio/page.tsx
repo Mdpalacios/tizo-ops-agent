@@ -76,7 +76,7 @@ function ResumenOperativo({ reporte }: { reporte: ReporteOperativo | null }) {
               <li key={prioridad}>{prioridad}</li>
             ))}
           </ol>
-          <p className="mt-3 text-sm text-tinta-suave">Generado el {formatearFecha(reporte.creadoEn)}. Los datos pudieron cambiar.</p>
+          <p className="mt-3 text-sm text-tinta-suave">Los datos pudieron cambiar desde que se generó: {formatearFecha(reporte.creadoEn)}</p>
         </>
       ) : (
         <p className="text-tinta-suave">El primer resumen aparecerá cuando se ejecute la automatización diaria.</p>
