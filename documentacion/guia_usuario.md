@@ -1,0 +1,39 @@
+# Guía de usuario
+
+## Entrar
+
+Abre la aplicación en el celular e inicia sesión con tu correo. Para instalarla, usa **Agregar a pantalla de inicio** en el menú del navegador.
+
+## Reportar un caso
+
+1. Toca **Captura**.
+2. Toma una fotografía, graba tu voz o usa ambas. Di el código de la orden y lo que sucede: «La orden TZ-1024 está lista desde hace una hora y nadie la ha recogido».
+3. Toca **Continuar**. La aplicación lee la fotografía y transcribe tu voz.
+4. Corrige lo que no esté bien y confirma el código de la orden.
+5. Pide el análisis. Verás qué dicen los registros, qué se reportó, qué no coincide y qué falta por saber.
+6. Si estás de acuerdo, registra la incidencia. Puedes cambiar el tipo o la prioridad antes.
+
+Hasta el último paso no se registra ninguna incidencia.
+
+## Decidir
+
+Abre la incidencia y lee la recomendación. **Aprobar** o **Rechazar** guarda tu decisión con tu nombre y la hora. Al rechazar se pide un motivo. Aprobar no envía mensajes ni cambia la orden: tú realizas la acción.
+
+## Otras pantallas
+
+| Pantalla | Para qué sirve |
+|---|---|
+| **Inicio** | Lo más urgente, las cifras del turno y el último resumen |
+| **Órdenes** | Buscar una orden y ver su pago, su entrega y sus alertas |
+| **Incidencias** | Filtrar por estado o prioridad y ver el expediente completo |
+| **Asistente** | Preguntar en lenguaje natural: «¿qué órdenes necesitan atención?» |
+| **Recomendaciones** | Lo que espera tu decisión |
+| **Historial** | Quién hizo qué y cuándo |
+
+## Qué significan las etiquetas
+
+- **Verificado:** está en los registros.
+- **Reportado:** lo dijo una persona o aparece en una fotografía. Nadie lo ha comprobado.
+- **Confianza:** qué tan segura está la IA. Con un valor bajo, revisa con más cuidado.
+
+La fotografía de un comprobante no confirma un pago. Solo lo confirma el registro de pagos.
