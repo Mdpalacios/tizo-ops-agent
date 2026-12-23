@@ -68,11 +68,12 @@ Los umbrales son supuestos para la demostración, porque Tizo no los ha publicad
 | El registro de pagos no coincide con la orden | Alta |
 | Entrega después de su hora estimada | Media; alta desde 30 min; crítica desde 120 min |
 | Entrega sin noticias por 30 min | Media |
+| Entrega fallida en una orden abierta | Alta; crítica si ya está pagada |
 
 ## Decisiones
 
 - **Las reglas detectan y la IA interpreta.** Un retraso es una resta: no necesita un modelo. La IA aporta en lo que las reglas no pueden leer: una fotografía, una descripción o una contradicción.
-- **La IA no puede bajar la prioridad de una regla.** Puede subirla si el contexto lo justifica.
+- **La IA no puede bajar la prioridad de una regla,** aunque elija otro tipo de incidencia. Puede subirla si el contexto lo justifica.
 - **Confirmar antes de registrar.** El analista ve el análisis completo antes de crear la incidencia.
 - **Sin repetidos.** Una huella del contenido reconoce la misma captura y lleva a la incidencia existente.
 - **Sin acciones irreversibles.** La lista de acciones es cerrada y no incluye cancelar, cobrar ni reembolsar.

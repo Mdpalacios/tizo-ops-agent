@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from app.base_datos.conexion import obtener_supabase
+from app.base_datos.conexion import leer_todo, obtener_supabase
 from app.errores import NoEncontrado
 from app.esquemas.operacion import Orden
 from app.modelos.catalogos import ORDEN_PRIORIDAD
@@ -11,7 +11,6 @@ from app.reglas.codigos import normalizar_codigo
 from app.reglas.deteccion import detectar_alertas, orden_activa
 
 _CAMPOS = "*, comercio:comercios(*), pagos(*), entrega:entregas(*), eventos:eventos_orden(*)"
-MAXIMO_ORDENES = 300
 
 
 def _convertir(fila: dict[str, Any], ahora: datetime) -> Orden:
@@ -27,12 +26,15 @@ def listar_ordenes(
     solo_activas: bool = False,
 ) -> list[Orden]:
     """Órdenes recientes; primero las que tienen alertas más urgentes."""
-    consulta = obtener_supabase().table("ordenes").select(_CAMPOS)
-    if estado_orden:
-        consulta = consulta.eq("estado_orden", estado_orden)
-    if solo_activas:
-        consulta = consulta.not_.in_("estado_orden", ["completada", "cancelada"])
-    filas = consulta.order("fecha_creacion", desc=True).limit(MAXIMO_ORDENES).execute().data
+    def consulta():
+        base = obtener_supabase().table("ordenes").select(_CAMPOS)
+        if estado_orden:
+            base = base.eq("estado_orden", estado_orden)
+        if solo_activas:
+            base = base.not_.in_("estado_orden", ["completada", "cancelada"])
+        return base.order("fecha_creacion", desc=True).order("id")
+
+    filas = leer_todo(consulta)
     ahora = datetime.now(UTC)
     texto = busqueda.strip().lower()
     ordenes = [

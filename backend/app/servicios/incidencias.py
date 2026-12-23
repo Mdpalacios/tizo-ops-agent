@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from app.base_datos.conexion import ejecutar_funcion, obtener_supabase, registrar_accion
+from app.base_datos.conexion import ejecutar_funcion, leer_todo, obtener_supabase, registrar_accion
 from app.base_datos.evidencias import listar_evidencias
 from app.errores import ErrorOperativo, NoEncontrado
 from app.esquemas.gestion import (
@@ -71,16 +71,23 @@ def listar_incidencias(
     estado: str = "", prioridad: str = "", solo_abiertas: bool = False, orden_id: str | None = None
 ) -> list[Incidencia]:
     """Incidencias ordenadas por prioridad y, dentro de ella, la más antigua primero."""
-    consulta = obtener_supabase().table("incidencias").select(_CAMPOS)
-    if estado:
-        consulta = consulta.eq("estado_incidencia", estado)
-    if prioridad:
-        consulta = consulta.eq("nivel_prioridad", prioridad)
-    if solo_abiertas:
-        consulta = consulta.in_("estado_incidencia", list(ESTADOS_ABIERTOS))
-    if orden_id:
-        consulta = consulta.eq("orden_id", orden_id)
-    filas = consulta.order("creada_en", desc=True).limit(MAXIMO_REGISTROS).execute().data
+    def consulta():
+        base = obtener_supabase().table("incidencias").select(_CAMPOS)
+        if estado:
+            base = base.eq("estado_incidencia", estado)
+        if prioridad:
+            base = base.eq("nivel_prioridad", prioridad)
+        if solo_abiertas:
+            base = base.in_("estado_incidencia", list(ESTADOS_ABIERTOS))
+        if orden_id:
+            base = base.eq("orden_id", orden_id)
+        return base.order("creada_en", desc=True).order("id")
+
+    # Las abiertas se leen completas; las cerradas crecen sin fin y se recortan.
+    if solo_abiertas or estado in ESTADOS_ABIERTOS:
+        filas = leer_todo(consulta)
+    else:
+        filas = consulta().limit(MAXIMO_REGISTROS).execute().data
     incidencias = [Incidencia(**_datos_incidencia(fila)) for fila in filas]
     return sorted(incidencias, key=lambda i: (ORDEN_PRIORIDAD[i.nivel_prioridad], i.creada_en))
 
@@ -127,10 +134,16 @@ def obtener_detalle(incidencia_id: str) -> DetalleIncidencia:
 
 def listar_recomendaciones(estado: str = "") -> list[Recomendacion]:
     """Recomendaciones; las más recientes primero."""
-    consulta = obtener_supabase().table("recomendaciones").select(_CAMPOS_RECOMENDACION)
-    if estado:
-        consulta = consulta.eq("estado_recomendacion", estado)
-    filas = consulta.order("creada_en", desc=True).limit(MAXIMO_REGISTROS).execute().data
+    def consulta():
+        base = obtener_supabase().table("recomendaciones").select(_CAMPOS_RECOMENDACION)
+        if estado:
+            base = base.eq("estado_recomendacion", estado)
+        return base.order("creada_en", desc=True).order("id")
+
+    if estado == "pendiente":
+        filas = leer_todo(consulta)
+    else:
+        filas = consulta().limit(MAXIMO_REGISTROS).execute().data
     return [_convertir_recomendacion(fila) for fila in filas]
 
 

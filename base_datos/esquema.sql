@@ -167,7 +167,7 @@ CREATE TABLE public.incidencias (
     captura_id UUID UNIQUE REFERENCES public.capturas_operativas (id) ON DELETE SET NULL,
     tipo_incidencia TEXT NOT NULL CHECK (tipo_incidencia IN
         ('orden_sin_repartidor', 'pago_pendiente', 'pago_inconsistente', 'entrega_retrasada',
-         'entrega_sin_actualizacion', 'problema_comercio', 'problema_producto',
+         'entrega_sin_actualizacion', 'entrega_fallida', 'problema_comercio', 'problema_producto',
          'evidencia_entrega', 'otra')),
     nivel_prioridad TEXT NOT NULL CHECK (nivel_prioridad IN ('critica', 'alta', 'media', 'baja')),
     descripcion TEXT NOT NULL,

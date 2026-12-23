@@ -17,6 +17,7 @@ export const etiquetasTipo: Record<TipoIncidencia, string> = {
   pago_inconsistente: "Pago inconsistente",
   entrega_retrasada: "Entrega retrasada",
   entrega_sin_actualizacion: "Entrega sin actualización",
+  entrega_fallida: "Entrega fallida",
   problema_comercio: "Problema del comercio",
   problema_producto: "Problema con el producto",
   evidencia_entrega: "Evidencia de entrega",

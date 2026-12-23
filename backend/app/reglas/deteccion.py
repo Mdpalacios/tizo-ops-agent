@@ -88,6 +88,14 @@ def _revisar_entrega(orden: Orden, ahora: datetime) -> list[Alerta]:
     if entrega is None:
         return []
 
+    if entrega.estado_entrega == "fallida":
+        return [Alerta(
+            tipo_incidencia=TipoIncidencia.ENTREGA_FALLIDA,
+            # Crítica si el cliente ya pagó y no recibió el pedido.
+            nivel_prioridad=NivelPrioridad.CRITICA if pago_confirmado(orden) else NivelPrioridad.ALTA,
+            descripcion="La entrega figura como fallida y la orden sigue abierta.",
+        )]
+
     if entrega.estado_entrega == "pendiente_asignacion":
         minutos = _minutos_desde(entrega.ultima_actualizacion, ahora)
         if not pago_confirmado(orden) or minutos < MINUTOS_SIN_REPARTIDOR:

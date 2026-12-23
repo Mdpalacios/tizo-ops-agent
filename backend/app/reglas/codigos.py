@@ -2,6 +2,8 @@
 
 import re
 
+from app.errores import ErrorOperativo
+
 # Acepta "TZ-1024", "tz 1024", "T Z 1024", "té zeta 1024" y "te-zeta-1024",
 # que son las formas en que suele escribirse o dictarse desde el teclado.
 _PATRON_CODIGO = re.compile(
@@ -33,6 +35,14 @@ def normalizar_codigo(texto: str | None) -> str | None:
         limpio = f"TZ-{limpio}"
     codigos = extraer_codigos(limpio)
     return codigos[0] if codigos else None
+
+
+def exigir_codigo_valido(texto: str | None) -> str | None:
+    """Como normalizar_codigo, pero falla si se escribió algo que no es un código."""
+    codigo = normalizar_codigo(texto)
+    if codigo is None and (texto or "").strip():
+        raise ErrorOperativo("El código de orden debe tener la forma TZ-1024.")
+    return codigo
 
 
 def ocultar_tarjetas(texto: str) -> str:

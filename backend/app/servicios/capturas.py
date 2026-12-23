@@ -14,7 +14,7 @@ from app.base_datos.evidencias import guardar_evidencia
 from app.errores import ErrorOperativo, NoEncontrado
 from app.esquemas.gestion import Captura
 from app.reglas.archivos import ArchivoValidado
-from app.reglas.codigos import extraer_codigos, normalizar_codigo, ocultar_tarjetas
+from app.reglas.codigos import exigir_codigo_valido, extraer_codigos, ocultar_tarjetas
 from app.servicios.ordenes import buscar_orden
 from app.vision.lector import leer_fotografia
 
@@ -96,6 +96,7 @@ def procesar_captura(
     descripcion = ocultar_tarjetas((descripcion or "").strip()) or None
     if not (fotografia or descripcion):
         raise ErrorOperativo("Agrega una fotografía o describe lo que sucede.")
+    codigo_escrito = exigir_codigo_valido(codigo_orden)
     tipo_captura = "mixta" if fotografia and descripcion else "fotografia" if fotografia else "texto"
     fila, repetida = _reservar_captura({
         "usuario_id": usuario_id, "tipo_captura": tipo_captura, "descripcion_operador": descripcion,
@@ -118,7 +119,7 @@ def procesar_captura(
 
     # Manda el código escrito; después la descripción y al final la foto.
     detectados = extraer_codigos(descripcion, *(lectura.codigos_orden_visibles if lectura else []))
-    codigo = normalizar_codigo(codigo_orden) or (detectados[0] if detectados else None)
+    codigo = codigo_escrito or (detectados[0] if detectados else None)
     orden = buscar_orden(codigo)
     guardada = obtener_supabase().table("capturas_operativas").update({
         "estado_captura": "procesada", "codigo_orden_detectado": codigo,
