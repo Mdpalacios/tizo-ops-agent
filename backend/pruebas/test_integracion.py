@@ -184,7 +184,11 @@ def test_flujos_de_n8n(api, doble, analista, foto_jpg):
     assert api.get("/api/automatizaciones/incidencias-sin-actualizacion", headers=N8N).json() == []
     assert api.post("/api/automatizaciones/deteccion", headers=N8N).json()["incidenciasCreadas"] == 4
     assert api.post("/api/automatizaciones/resumen", headers=N8N).json()["titular"]
+    # La primera pasada limpia los archivos huérfanos de pruebas anteriores; la segunda no encuentra nada.
+    api.post("/api/automatizaciones/retencion", headers=N8N)
     assert api.post("/api/automatizaciones/retencion", headers=N8N).json() == {"archivosEliminados": 0}
+    detalle = api.get(f"/api/incidencias/{incidencia['id']}", headers=analista).json()
+    assert httpx.get(detalle["evidencias"][0]["enlaceTemporal"]).status_code == 200
     assert api.get("/api/indicadores", headers=analista).json()["ultimoReporte"]["prioridades"] == ["TZ-1025"]
     avisos = api.get("/api/notificaciones", headers=analista).json()
     assert [a["tipoNotificacion"] for a in avisos] == ["resumen_operativo", "recordatorio", "nueva_incidencia"]
