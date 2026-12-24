@@ -1,0 +1,194 @@
+{
+  "name": "Tizo 1 · Aviso de nueva incidencia",
+  "nodes": [
+    {
+      "id": "Recibir nueva incidencia",
+      "name": "Recibir nueva incidencia",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tizo-nueva-incidencia",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived"
+      },
+      "webhookId": "tizo-nueva-incidencia",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Tizo Ops Agent - clave de automatización"
+        }
+      }
+    },
+    {
+      "id": "Configuración",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "url",
+              "name": "urlBackend",
+              "value": "https://tizo-ops-agent-api.onrender.com",
+              "type": "string"
+            },
+            {
+              "id": "incidencia",
+              "name": "idIncidencia",
+              "value": "={{ $json.body?.idIncidencia ?? \"\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Consultar incidencia",
+      "name": "Consultar incidencia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.urlBackend }}/api/automatizaciones/incidencias/{{ $json.idIncidencia }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Tizo Ops Agent - clave de automatización"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "¿Falta notificarla?",
+      "name": "¿Falta notificarla?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.notificadaEn ?? \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Entregar aviso y registrarlo",
+      "name": "Entregar aviso y registrarlo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').item.json.urlBackend }}/api/automatizaciones/incidencias/{{ $json.id }}/avisos/nueva_incidencia",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Tizo Ops Agent - clave de automatización"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Recibir nueva incidencia": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Consultar incidencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar incidencia": {
+      "main": [
+        [
+          {
+            "node": "¿Falta notificarla?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Falta notificarla?": {
+      "main": [
+        [
+          {
+            "node": "Entregar aviso y registrarlo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Managua",
+    "executionOrder": "v1"
+  },
+  "active": false
+}

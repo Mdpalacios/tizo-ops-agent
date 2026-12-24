@@ -1,0 +1,121 @@
+-- =====================================================================
+-- TIZO OPS AGENT · DATOS DE DEMOSTRACIÓN
+--
+-- TODOS LOS DATOS SON FICTICIOS. No representan comercios, órdenes,
+-- pagos ni repartidores reales de Tizo.
+--
+-- Se puede ejecutar cuantas veces haga falta: borra las órdenes de
+-- demostración (con sus incidencias, análisis y decisiones) y las vuelve
+-- a crear con horas relativas al momento actual. Conviene ejecutarlo justo
+-- antes de una demostración, para que los retrasos sean creíbles.
+-- No toca registros que no estén marcados con es_demostracion.
+-- =====================================================================
+
+BEGIN;
+
+-- Limpieza limitada a los datos de demostración.
+-- Las capturas quedan sin orden al borrarla, por eso se eliminan primero
+-- las que pertenecen a una orden de demostración.
+DELETE FROM public.incidencias WHERE orden_id IN (SELECT id FROM public.ordenes WHERE es_demostracion);
+DELETE FROM public.capturas_operativas WHERE orden_id IN (SELECT id FROM public.ordenes WHERE es_demostracion);
+DELETE FROM public.ordenes WHERE es_demostracion;
+
+-- Comercios ficticios de Nicaragua y Guatemala.
+INSERT INTO public.comercios (codigo_comercio, nombre_comercio, pais, ciudad, es_demostracion) VALUES
+    ('COM-001', 'Tienda Central (demo)', 'Nicaragua', 'Managua', TRUE),
+    ('COM-002', 'Electro Hogar (demo)', 'Nicaragua', 'León', TRUE),
+    ('COM-003', 'Mercado Express (demo)', 'Guatemala', 'Ciudad de Guatemala', TRUE),
+    ('COM-004', 'Casa Bonita (demo)', 'Guatemala', 'Antigua Guatemala', TRUE)
+ON CONFLICT (codigo_comercio) DO NOTHING;
+
+-- Órdenes. minutos = antigüedad de la orden respecto a ahora.
+INSERT INTO public.ordenes
+    (codigo_orden, comercio_id, resumen_pedido, estado_orden, estado_pago, monto_total, moneda,
+     es_demostracion, fecha_creacion)
+SELECT d.codigo, c.id, d.resumen, d.estado, d.pago, d.monto, d.moneda, TRUE,
+       NOW() - make_interval(mins => d.minutos)
+FROM (VALUES
+    -- Escenario A: orden pagada y lista, sin repartidor.
+    ('TZ-1024', 'COM-001', 'Canasta de abarrotes, 6 artículos', 'lista', 'confirmado', 1250.00, 'NIO', 95),
+    -- Escenario C: entrega en ruta, retrasada y sin actualizaciones.
+    ('TZ-1025', 'COM-002', 'Licuadora de 10 velocidades', 'en_camino', 'confirmado', 2890.50, 'NIO', 190),
+    -- Escenario B: pago pendiente en el registro.
+    ('TZ-1026', 'COM-003', 'Despensa semanal, 14 artículos', 'creada', 'pendiente', 385.75, 'GTQ', 70),
+    -- Escenario D: orden entregada, sirve para evidencia de entrega.
+    ('TZ-1027', 'COM-001', 'Paquete de limpieza para el hogar', 'completada', 'confirmado', 640.00, 'NIO', 300),
+    -- Escenario B2: la orden dice "confirmado" y el registro de pagos no coincide.
+    ('TZ-1028', 'COM-004', 'Juego de sábanas matrimonial', 'en_preparacion', 'confirmado', 459.00, 'GTQ', 55),
+    -- Escenario E: el comercio reporta una incidencia.
+    ('TZ-1029', 'COM-002', 'Ventilador de pedestal', 'en_preparacion', 'confirmado', 1799.00, 'NIO', 25),
+    -- Órdenes sanas: comprueban que el agente no marca todo como problema.
+    ('TZ-1030', 'COM-003', 'Café molido y pan dulce', 'en_camino', 'confirmado', 128.50, 'GTQ', 35),
+    ('TZ-1031', 'COM-004', 'Lámpara de mesa', 'completada', 'confirmado', 275.00, 'GTQ', 420)
+) AS d (codigo, comercio, resumen, estado, pago, monto, moneda, minutos)
+JOIN public.comercios c ON c.codigo_comercio = d.comercio;
+
+-- Registro de pagos con tarjeta (sin ningún dato de tarjeta).
+INSERT INTO public.pagos
+    (orden_id, referencia_transaccion, estado_pago, monto, moneda, fecha_registro, fecha_confirmacion)
+SELECT o.id, d.referencia, d.estado, d.monto, o.moneda, o.fecha_creacion + INTERVAL '1 minute',
+       CASE WHEN d.estado = 'confirmado' THEN o.fecha_creacion + INTERVAL '2 minutes' END
+FROM (VALUES
+    ('TZ-1024', 'DEMO-PAG-7001', 'confirmado', 1250.00),
+    ('TZ-1025', 'DEMO-PAG-7002', 'confirmado', 2890.50),
+    ('TZ-1026', 'DEMO-PAG-7003', 'pendiente', 385.75),
+    ('TZ-1027', 'DEMO-PAG-7004', 'confirmado', 640.00),
+    -- Diferencia deliberada: la orden es de 459.00 y se registraron 409.00.
+    ('TZ-1028', 'DEMO-PAG-7005', 'confirmado', 409.00),
+    ('TZ-1029', 'DEMO-PAG-7006', 'confirmado', 1799.00),
+    ('TZ-1030', 'DEMO-PAG-7007', 'confirmado', 128.50),
+    ('TZ-1031', 'DEMO-PAG-7008', 'confirmado', 275.00)
+) AS d (codigo, referencia, estado, monto)
+JOIN public.ordenes o ON o.codigo_orden = d.codigo;
+
+-- Entregas. Los valores en minutos son relativos a ahora (negativo = pasado).
+INSERT INTO public.entregas
+    (orden_id, estado_entrega, repartidor_referencia, fecha_asignacion, fecha_estimada,
+     fecha_entrega, ultima_actualizacion)
+SELECT o.id, d.estado, d.repartidor,
+       NOW() + make_interval(mins => d.asignacion), NOW() + make_interval(mins => d.estimada),
+       NOW() + make_interval(mins => d.entrega), NOW() + make_interval(mins => d.actualizacion)
+FROM (VALUES
+    ('TZ-1024', 'pendiente_asignacion', NULL, NULL::INT, -5, NULL::INT, -60),
+    ('TZ-1025', 'en_ruta', 'REP-DEMO-07', -120, -50, NULL, -75),
+    ('TZ-1026', 'sin_iniciar', NULL, NULL, NULL, NULL, -70),
+    ('TZ-1027', 'entregada', 'REP-DEMO-03', -260, -200, -210, -210),
+    ('TZ-1028', 'sin_iniciar', NULL, NULL, 60, NULL, -55),
+    ('TZ-1029', 'sin_iniciar', NULL, NULL, 90, NULL, -25),
+    ('TZ-1030', 'en_ruta', 'REP-DEMO-11', -20, 25, NULL, -4),
+    ('TZ-1031', 'entregada', 'REP-DEMO-11', -380, -320, -335, -335)
+) AS d (codigo, estado, repartidor, asignacion, estimada, entrega, actualizacion)
+JOIN public.ordenes o ON o.codigo_orden = d.codigo;
+
+-- Historial de eventos.
+INSERT INTO public.eventos_orden (orden_id, tipo_evento, descripcion, actor, ocurrido_en)
+SELECT o.id, d.tipo, d.descripcion, d.actor, NOW() + make_interval(mins => d.minutos)
+FROM (VALUES
+    ('TZ-1024', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -95),
+    ('TZ-1024', 'pago_confirmado', 'Pago con tarjeta confirmado.', 'sistema', -93),
+    ('TZ-1024', 'pedido_listo', 'El comercio marcó el pedido como listo para recoger.', 'comercio', -60),
+    ('TZ-1025', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -190),
+    ('TZ-1025', 'pago_confirmado', 'Pago con tarjeta confirmado.', 'sistema', -188),
+    ('TZ-1025', 'repartidor_asignado', 'Se asignó el repartidor REP-DEMO-07.', 'sistema', -120),
+    ('TZ-1025', 'pedido_recogido', 'El repartidor recogió el pedido en el comercio.', 'repartidor', -75),
+    ('TZ-1026', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -70),
+    ('TZ-1026', 'pago_iniciado', 'Transacción iniciada, sin confirmación.', 'sistema', -69),
+    ('TZ-1027', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -300),
+    ('TZ-1027', 'pago_confirmado', 'Pago con tarjeta confirmado.', 'sistema', -298),
+    ('TZ-1027', 'pedido_entregado', 'El repartidor marcó el pedido como entregado.', 'repartidor', -210),
+    ('TZ-1028', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -55),
+    ('TZ-1028', 'pago_confirmado', 'Se registró una transacción por 409.00 GTQ.', 'sistema', -53),
+    ('TZ-1029', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -25),
+    ('TZ-1029', 'pago_confirmado', 'Pago con tarjeta confirmado.', 'sistema', -23),
+    ('TZ-1029', 'preparacion_iniciada', 'El comercio inició la preparación.', 'comercio', -15),
+    ('TZ-1030', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -35),
+    ('TZ-1030', 'pedido_recogido', 'El repartidor recogió el pedido en el comercio.', 'repartidor', -4),
+    ('TZ-1031', 'orden_creada', 'El cliente realizó la compra.', 'cliente', -420),
+    ('TZ-1031', 'pedido_entregado', 'El repartidor marcó el pedido como entregado.', 'repartidor', -335)
+) AS d (codigo, tipo, descripcion, actor, minutos)
+JOIN public.ordenes o ON o.codigo_orden = d.codigo;
+
+COMMIT;

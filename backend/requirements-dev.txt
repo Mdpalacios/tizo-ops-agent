@@ -1,0 +1,4 @@
+# Dependencias adicionales para pruebas y revisión de estilo.
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.8
