@@ -1,0 +1,61 @@
+{
+  "name": "Tizo 4 · Aviso de fallas",
+  "nodes": [
+    {
+      "id": "Falló un flujo",
+      "name": "Falló un flujo",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "Avisar por Telegram",
+      "name": "Avisar por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "chatId": "TU_CHAT_ID",
+        "text": "=Falló: {{ $json.workflow.name }}\nPaso: {{ $json.execution?.lastNodeExecuted ?? 'disparador' }}\nError: {{ String($json.execution?.error?.message ?? $json.trigger?.error?.message).replaceAll('&', '&amp;').replaceAll('<', '&lt;') }}\n{{ $json.execution?.url ?? '' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Tizo Ops Agent - bot de Telegram"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Falló un flujo": {
+      "main": [
+        [
+          {
+            "node": "Avisar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Managua",
+    "executionOrder": "v1"
+  },
+  "active": false
+}

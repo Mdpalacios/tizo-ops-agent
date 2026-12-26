@@ -51,6 +51,7 @@ def convertir_captura(fila: dict[str, Any], repetida: bool = False) -> Captura:
         descripcion_operador=fila["descripcion_operador"],
         datos_fotografia=fila["datos_fotografia"], repetida=repetida,
         id_incidencia=incidencia["id"] if incidencia else None,
+        creado_en=fila.get("creado_en"),
     )
 
 
@@ -63,6 +64,20 @@ def obtener_captura(captura_id: str) -> dict[str, Any]:
     if not filas:
         raise NoEncontrado("La captura no existe.")
     return filas[0]
+
+
+def listar_reportes(usuario_id: str) -> list[Captura]:
+    """Reportes de campo de la última semana que todavía no son incidencias."""
+    if not usuario_id:
+        return []
+    # shortcut: no hay «descartar»; un reporte sin incidencia sale de la lista a los 7 días.
+    desde = (datetime.now(UTC) - timedelta(days=7)).isoformat()
+    filas = (
+        obtener_supabase().table("capturas_operativas").select("*, incidencia:incidencias(id)")
+        .eq("usuario_id", usuario_id).eq("estado_captura", "procesada").gte("creado_en", desde)
+        .order("creado_en", desc=True).limit(100).execute().data
+    )
+    return [captura for captura in map(convertir_captura, filas) if captura.id_incidencia is None]
 
 
 def _reservar_captura(datos: dict[str, Any]) -> tuple[dict[str, Any], bool]:

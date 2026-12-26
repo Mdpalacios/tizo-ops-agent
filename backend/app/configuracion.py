@@ -31,6 +31,9 @@ class Configuracion(BaseSettings):
     # Clave compartida: el backend la envía a n8n y n8n la envía al backend.
     n8n_clave_webhook: str = Field(min_length=24)
 
+    # Cuenta inactiva que figura como autora de los reportes de campo. Vacía = no se reciben.
+    usuario_reportes_id: str = ""
+
     dias_retencion_evidencias: int = Field(default=90, ge=1)
 
     @property

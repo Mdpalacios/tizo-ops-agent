@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CapturaFotografia } from "@/components/camara/CapturaFotografia";
 import { ConfirmacionIncidencia } from "@/components/incidencias/ConfirmacionIncidencia";
 import { RegistroManual } from "@/components/incidencias/RegistroManual";
+import { ReportesCampo } from "@/components/incidencias/ReportesCampo";
 import { RevisionCaptura } from "@/components/incidencias/RevisionCaptura";
 import { Boton, clasesBoton } from "@/components/interfaz/Boton";
 import { Aviso, Bloque, Campo, Encabezado, Ficha, Pasos, clasesControl } from "@/components/interfaz/Elementos";
@@ -128,6 +129,7 @@ export default function PaginaCaptura() {
           {ocupado ? "Leyendo la captura…" : "Continuar"}
         </Boton>
         <RegistroManual codigoInicial={codigoOrden} descripcionInicial={descripcionOperador} />
+        <ReportesCampo alRevisar={setCaptura} />
       </div>
     </div>
   );

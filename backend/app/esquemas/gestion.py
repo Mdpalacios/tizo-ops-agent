@@ -39,6 +39,7 @@ class Captura(EsquemaApi):
     datos_fotografia: dict[str, Any] | None = None
     repetida: bool = Field(default=False, description="El mismo contenido ya se había enviado.")
     id_incidencia: str | None = Field(default=None, description="Incidencia ya creada con esta captura.")
+    creado_en: datetime | None = None
 
 
 # --------------------------------------------------------------- Análisis

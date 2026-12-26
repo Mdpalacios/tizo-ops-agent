@@ -31,6 +31,7 @@ export interface Captura {
   datosFotografia: DatosFotografia | null;
   repetida: boolean;
   idIncidencia: string | null;
+  creadoEn: string | null;
 }
 
 export interface HechoVerificado {

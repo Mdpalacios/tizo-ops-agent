@@ -38,7 +38,7 @@
             {
               "id": "url",
               "name": "urlBackend",
-              "value": "https://tizo-ops-agent-api.onrender.com",
+              "value": "https://TU-API.onrender.com",
               "type": "string"
             }
           ]
@@ -46,8 +46,8 @@
       }
     },
     {
-      "id": "Detectar problemas en órdenes",
-      "name": "Detectar problemas en órdenes",
+      "id": "Despertar servidor 2",
+      "name": "Despertar servidor 2",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
@@ -55,8 +55,41 @@
         0
       ],
       "parameters": {
+        "method": "GET",
+        "url": "={{ $('Configuración').first().json.urlBackend }}/api/salud",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "Esperar arranque 2",
+      "name": "Esperar arranque 2",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "amount": 90,
+        "unit": "seconds"
+      },
+      "webhookId": "tizo-espera2"
+    },
+    {
+      "id": "Detectar problemas en órdenes",
+      "name": "Detectar problemas en órdenes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
         "method": "POST",
-        "url": "={{ $json.urlBackend }}/api/automatizaciones/deteccion",
+        "url": "={{ $('Configuración').first().json.urlBackend }}/api/automatizaciones/deteccion",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -79,7 +112,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        672,
+        1120,
         0
       ],
       "parameters": {
@@ -108,7 +141,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        896,
+        1344,
         0
       ],
       "parameters": {
@@ -147,7 +180,7 @@
       "main": [
         [
           {
-            "node": "Detectar problemas en órdenes",
+            "node": "Despertar servidor 2",
             "type": "main",
             "index": 0
           }
@@ -170,6 +203,28 @@
         [
           {
             "node": "Entregar recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Despertar servidor 2": {
+      "main": [
+        [
+          {
+            "node": "Esperar arranque 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar arranque 2": {
+      "main": [
+        [
+          {
+            "node": "Detectar problemas en órdenes",
             "type": "main",
             "index": 0
           }
