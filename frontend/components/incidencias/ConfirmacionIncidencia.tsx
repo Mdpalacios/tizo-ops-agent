@@ -6,8 +6,9 @@ import { Boton } from "@/components/interfaz/Boton";
 import { Aviso, Bloque, Campo, clasesControl } from "@/components/interfaz/Elementos";
 import { enviar, leerMensajeError } from "@/lib/servicios/api";
 import { useActualizarTodo } from "@/lib/servicios/consultas";
-import { etiquetasPrioridad, etiquetasTipo, prioridades, tiposIncidencia } from "@/lib/utilidades/etiquetas";
+import { olvidarBorradores } from "@/lib/utilidades/borrador";
 import type { Analisis, Incidencia } from "@/types/gestion";
+import { CamposClasificacion } from "./CamposClasificacion";
 import { VistaAnalisis } from "./VistaAnalisis";
 
 /**
@@ -34,6 +35,7 @@ export function ConfirmacionIncidencia({ analisis }: { analisis: Analisis }) {
         nivelPrioridad,
         descripcion,
       });
+      olvidarBorradores();
       actualizarTodo();
       enrutador.push(`/incidencias/${incidencia.id}`);
     } catch (error) {
@@ -58,26 +60,7 @@ export function ConfirmacionIncidencia({ analisis }: { analisis: Analisis }) {
       </Bloque>
       <Bloque titulo="Confirma antes de registrar">
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="Tipo de incidencia">
-              <select value={tipoIncidencia} onChange={(e) => setTipoIncidencia(e.target.value as typeof tipoIncidencia)} className={clasesControl}>
-                {tiposIncidencia.map((tipo) => (
-                  <option key={tipo} value={tipo}>
-                    {etiquetasTipo[tipo]}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo etiqueta="Prioridad">
-              <select value={nivelPrioridad} onChange={(e) => setNivelPrioridad(e.target.value as typeof nivelPrioridad)} className={clasesControl}>
-                {prioridades.map((nivel) => (
-                  <option key={nivel} value={nivel}>
-                    {etiquetasPrioridad[nivel]}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-          </div>
+          <CamposClasificacion tipo={tipoIncidencia} prioridad={nivelPrioridad} alCambiarTipo={setTipoIncidencia} alCambiarPrioridad={setNivelPrioridad} />
           <Campo etiqueta="Descripción">
             <textarea rows={3} maxLength={2000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className={clasesControl} />
           </Campo>

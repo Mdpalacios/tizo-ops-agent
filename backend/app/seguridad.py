@@ -10,7 +10,7 @@ import time
 from typing import Annotated
 
 from fastapi import Depends, Header
-from supabase_auth.errors import AuthError
+from supabase_auth.errors import AuthError, AuthRetryableError
 
 from app.base_datos.conexion import obtener_supabase
 from app.configuracion import obtener_configuracion
@@ -27,6 +27,9 @@ def _buscar_perfil(token: str) -> Perfil:
     """Valida el token con Supabase y exige un perfil activo."""
     try:
         respuesta = obtener_supabase().auth.get_user(token)
+    except AuthRetryableError as error:
+        # Fallo temporal de Supabase: no es motivo para cerrar la sesión.
+        raise ErrorOperativo("No se pudo comprobar tu sesión. Intenta de nuevo.", 503) from error
     except AuthError as error:
         raise ErrorOperativo("Tu sesión venció. Vuelve a entrar.", 401) from error
     if respuesta is None:
@@ -50,7 +53,7 @@ def obtener_persona(authorization: Annotated[str, Header()] = "") -> Perfil:
     if guardado and guardado[0] > ahora:
         return guardado[1]
     perfil = _buscar_perfil(token)
-    for clave in [clave for clave, (vence, _) in _cache_perfiles.items() if vence <= ahora]:
+    for clave in [clave for clave, (vence, _) in list(_cache_perfiles.items()) if vence <= ahora]:
         _cache_perfiles.pop(clave, None)
     _cache_perfiles[huella] = (ahora + SEGUNDOS_CACHE, perfil)
     return perfil
@@ -67,6 +70,23 @@ def exigir_analista(persona: Persona) -> Perfil:
 
 
 Analista = Annotated[Perfil, Depends(exigir_analista)]
+
+MAXIMO_IA_POR_MINUTO = 20
+# shortcut: vive en memoria de un solo proceso; con varias instancias, llevarlo a la base de datos.
+_usos_ia: dict[str, list[float]] = {}
+
+
+def limitar_uso_ia(analista: Analista) -> Perfil:
+    """Impide que una cuenta agote la cuota de la IA."""
+    ahora = time.monotonic()
+    usos = [momento for momento in _usos_ia.get(analista.id, []) if ahora - momento < 60]
+    if len(usos) >= MAXIMO_IA_POR_MINUTO:
+        raise ErrorOperativo("Hiciste muchas solicitudes seguidas. Espera un minuto.", 429)
+    _usos_ia[analista.id] = [*usos, ahora]
+    return analista
+
+
+AnalistaIa = Annotated[Perfil, Depends(limitar_uso_ia)]
 
 
 def exigir_automatizacion(x_clave_automatizacion: Annotated[str, Header()] = "") -> None:

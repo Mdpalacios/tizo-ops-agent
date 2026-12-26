@@ -141,6 +141,8 @@ CREATE TABLE public.capturas_operativas (
     -- SHA-256 del contenido enviado: evita procesar dos veces lo mismo.
     huella_contenido TEXT NOT NULL,
     detalle_error TEXT,
+    -- Permite retomar una lectura que quedó a medias.
+    procesando_desde TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (usuario_id, huella_contenido)
 );
@@ -167,13 +169,13 @@ CREATE TABLE public.incidencias (
     captura_id UUID UNIQUE REFERENCES public.capturas_operativas (id) ON DELETE SET NULL,
     tipo_incidencia TEXT NOT NULL CHECK (tipo_incidencia IN
         ('orden_sin_repartidor', 'pago_pendiente', 'pago_inconsistente', 'entrega_retrasada',
-         'entrega_sin_actualizacion', 'problema_comercio', 'problema_producto',
+         'entrega_sin_actualizacion', 'entrega_fallida', 'problema_comercio', 'problema_producto',
          'evidencia_entrega', 'otra')),
     nivel_prioridad TEXT NOT NULL CHECK (nivel_prioridad IN ('critica', 'alta', 'media', 'baja')),
     descripcion TEXT NOT NULL,
     estado_incidencia TEXT NOT NULL DEFAULT 'pendiente'
         CHECK (estado_incidencia IN ('pendiente', 'en_seguimiento', 'resuelta', 'descartada')),
-    origen_deteccion TEXT NOT NULL CHECK (origen_deteccion IN ('captura', 'reglas', 'consulta')),
+    origen_deteccion TEXT NOT NULL CHECK (origen_deteccion IN ('captura', 'reglas', 'consulta', 'manual')),
     nota_resolucion TEXT,
     creada_por UUID REFERENCES public.perfiles (id),
     creada_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -324,6 +326,41 @@ BEGIN
         RETURN;
     END IF;
 
+    -- Bloquear la orden impide que dos registros a la vez dupliquen la incidencia.
+    PERFORM 1 FROM public.ordenes WHERE id = v_analisis.orden_id FOR UPDATE;
+
+    SELECT i.id INTO v_incidencia_id FROM public.incidencias i
+    WHERE i.captura_id = v_analisis.captura_id;
+    IF v_incidencia_id IS NOT NULL THEN
+        RETURN QUERY SELECT v_incidencia_id, FALSE;
+        RETURN;
+    END IF;
+
+    -- Ya hay una incidencia abierta del mismo tipo en la orden: el análisis se
+    -- suma a ella. «otra» no se une, porque agrupa problemas sin relación.
+    SELECT i.id INTO v_incidencia_id FROM public.incidencias i
+    WHERE i.orden_id = v_analisis.orden_id AND i.tipo_incidencia = p_tipo_incidencia
+      AND p_tipo_incidencia <> 'otra' AND i.estado_incidencia IN ('pendiente', 'en_seguimiento')
+    ORDER BY i.creada_en LIMIT 1 FOR UPDATE;
+    IF v_incidencia_id IS NOT NULL THEN
+        UPDATE public.incidencias SET
+            captura_id = COALESCE(captura_id, v_analisis.captura_id),
+            -- La prioridad solo sube.
+            nivel_prioridad = CASE
+                WHEN array_position(ARRAY['critica', 'alta', 'media', 'baja'], p_nivel_prioridad)
+                   < array_position(ARRAY['critica', 'alta', 'media', 'baja'], nivel_prioridad)
+                THEN p_nivel_prioridad ELSE nivel_prioridad END,
+            actualizada_en = NOW()
+        WHERE id = v_incidencia_id;
+        PERFORM public.vincular_analisis(p_analisis_id, v_incidencia_id);
+        INSERT INTO public.registro_acciones
+            (usuario_id, origen, tipo_accion, incidencia_id, orden_id, detalle)
+        VALUES (p_usuario_id, 'persona', 'analisis_vinculado', v_incidencia_id, v_analisis.orden_id,
+                jsonb_build_object('resumen', p_descripcion));
+        RETURN QUERY SELECT v_incidencia_id, FALSE;
+        RETURN;
+    END IF;
+
     -- Dos análisis de la misma captura terminan en una sola incidencia:
     -- la captura es única y el conflicto lo resuelve la base de datos.
     INSERT INTO public.incidencias
@@ -430,6 +467,12 @@ LANGUAGE plpgsql SET search_path = '' AS $$
 DECLARE
     v_incidencia_id UUID;
 BEGIN
+    PERFORM 1 FROM public.ordenes WHERE id = p_orden_id FOR UPDATE;
+    IF EXISTS (SELECT 1 FROM public.incidencias
+               WHERE orden_id = p_orden_id AND tipo_incidencia = p_tipo_incidencia
+                 AND estado_incidencia IN ('pendiente', 'en_seguimiento')) THEN
+        RETURN NULL;
+    END IF;
     INSERT INTO public.incidencias
         (orden_id, tipo_incidencia, nivel_prioridad, descripcion, origen_deteccion)
     VALUES (p_orden_id, p_tipo_incidencia, p_nivel_prioridad, p_descripcion, 'reglas')
@@ -445,6 +488,36 @@ BEGIN
                                    'nivelPrioridad', p_nivel_prioridad));
     END IF;
     RETURN v_incidencia_id;
+END;
+$$;
+
+-- Incidencia registrada por una persona sin análisis de IA.
+CREATE FUNCTION public.registrar_incidencia_manual(
+    p_usuario_id UUID, p_orden_id UUID, p_tipo_incidencia TEXT, p_nivel_prioridad TEXT, p_descripcion TEXT
+) RETURNS TABLE (id_incidencia UUID, es_nueva BOOLEAN)
+LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE
+    v_incidencia_id UUID;
+BEGIN
+    PERFORM 1 FROM public.ordenes WHERE id = p_orden_id FOR UPDATE;
+    SELECT i.id INTO v_incidencia_id FROM public.incidencias i
+    WHERE i.orden_id = p_orden_id AND i.tipo_incidencia = p_tipo_incidencia
+      AND p_tipo_incidencia <> 'otra' AND i.estado_incidencia IN ('pendiente', 'en_seguimiento')
+    ORDER BY i.creada_en LIMIT 1;
+    IF v_incidencia_id IS NOT NULL THEN
+        RETURN QUERY SELECT v_incidencia_id, FALSE;
+        RETURN;
+    END IF;
+
+    INSERT INTO public.incidencias
+        (orden_id, tipo_incidencia, nivel_prioridad, descripcion, origen_deteccion, creada_por)
+    VALUES (p_orden_id, p_tipo_incidencia, p_nivel_prioridad, p_descripcion, 'manual', p_usuario_id)
+    RETURNING id INTO v_incidencia_id;
+    INSERT INTO public.registro_acciones
+        (usuario_id, origen, tipo_accion, incidencia_id, orden_id, detalle)
+    VALUES (p_usuario_id, 'persona', 'incidencia_registrada', v_incidencia_id, p_orden_id,
+            jsonb_build_object('tipoIncidencia', p_tipo_incidencia, 'nivelPrioridad', p_nivel_prioridad));
+    RETURN QUERY SELECT v_incidencia_id, TRUE;
 END;
 $$;
 
@@ -481,6 +554,18 @@ BEGIN
             jsonb_build_object('titulo', p_titulo));
     RETURN TRUE;
 END;
+$$;
+
+-- Borra lo leído de las fotografías que la retención elimina.
+CREATE FUNCTION public.purgar_lecturas(p_capturas UUID[]) RETURNS VOID
+LANGUAGE sql SET search_path = '' AS $$
+    UPDATE public.capturas_operativas
+    SET datos_fotografia = datos_fotografia
+        || '{"texto_extraido": "", "descripcion_visual": "", "referencia_visible": null}'::JSONB
+    WHERE id = ANY (p_capturas) AND datos_fotografia IS NOT NULL;
+    UPDATE public.analisis_ia
+    SET contexto_enviado = contexto_enviado #- '{contenido_reportado,lectura_fotografia}'
+    WHERE captura_id = ANY (p_capturas);
 $$;
 
 -- Nadie salvo el backend puede ejecutar estas funciones.
@@ -522,6 +607,9 @@ BEGIN
     END LOOP;
 END;
 $$;
+
+-- La bitácora solo admite inserciones, también para la clave de servidor.
+REVOKE UPDATE, DELETE, TRUNCATE ON public.registro_acciones FROM service_role;
 
 -- Cada persona solo ve su propio perfil.
 ALTER TABLE public.perfiles ENABLE ROW LEVEL SECURITY;

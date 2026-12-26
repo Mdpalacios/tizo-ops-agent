@@ -2,6 +2,8 @@
 
 import re
 
+from app.errores import ErrorOperativo
+
 # Acepta "TZ-1024", "tz 1024", "T Z 1024", "té zeta 1024" y "te-zeta-1024",
 # que son las formas en que suele escribirse o dictarse desde el teclado.
 _PATRON_CODIGO = re.compile(
@@ -10,7 +12,10 @@ _PATRON_CODIGO = re.compile(
     r"(\d{3,8}|\d{1,2}(?:[\s.,]\d{1,3}){1,3})\b", re.IGNORECASE,
 )
 # Una secuencia de 13 a 19 dígitos puede ser un número de tarjeta.
-_PATRON_TARJETA = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+# Seguidos o con un separador; o en grupos (4-4-4-4 y 4-6-5) con puntos o varios espacios.
+_PATRON_TARJETA = re.compile(
+    r"(?<!\d)(?:(?:\d{4}[ .\-]{1,3}){3}\d{1,7}|\d{4}[ .\-]{1,3}\d{6}[ .\-]{1,3}\d{5}|(?:\d[ -]?){12,18}\d)(?!\d)"
+)
 
 
 def extraer_codigos(*textos: str | None) -> list[str]:
@@ -33,6 +38,14 @@ def normalizar_codigo(texto: str | None) -> str | None:
         limpio = f"TZ-{limpio}"
     codigos = extraer_codigos(limpio)
     return codigos[0] if codigos else None
+
+
+def exigir_codigo_valido(texto: str | None) -> str | None:
+    """Como normalizar_codigo, pero falla si se escribió algo que no es un código."""
+    codigo = normalizar_codigo(texto)
+    if codigo is None and (texto or "").strip():
+        raise ErrorOperativo("El código de orden debe tener la forma TZ-1024.")
+    return codigo
 
 
 def ocultar_tarjetas(texto: str) -> str:

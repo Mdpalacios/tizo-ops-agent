@@ -35,6 +35,8 @@ En el editor SQL de un proyecto **nuevo** de Supabase, ejecuta en este orden:
 1. `base_datos/esquema.sql`, una sola vez. Crea tablas, funciones, permisos y el almacén privado de evidencias.
 2. `base_datos/datos_demo.sql`. Puedes repetirlo: restablece las órdenes de demostración con horas relativas al momento actual.
 
+**Si la base ya existía,** no repitas `esquema.sql`: ejecuta en orden los archivos de `base_datos/migraciones/` que todavía no hayas aplicado, antes de publicar el backend nuevo. Cada cambio futuro del esquema se agrega como una migración numerada y también en `esquema.sql`.
+
 ### 2. Cuenta del analista
 
 1. En **Authentication > Users > Add user**, crea la cuenta con correo y contraseña, y márcala como confirmada.
@@ -97,9 +99,11 @@ python -m pruebas.evaluar_agente   # Gemini real, consume cuota
 
 cd ../frontend
 npm run lint
+npm test
 npm run build
 ```
 
+- GitHub Actions ejecuta todo lo anterior, incluidas las de integración, salvo `evaluar_agente`.
 - Las pruebas de reglas no necesitan red.
 - Las de integración usan un Supabase **local** y se omiten si no está. Requieren `psql`, y se activan con `PRUEBAS_SUPABASE_URL`, `PRUEBAS_SUPABASE_CLAVE` y `PRUEBAS_BASE_DATOS`. Usan un doble de Gemini, que nunca se ejecuta en la aplicación.
 - `evaluar_agente` mide la calidad de la IA con ocho casos, entre ellos una orden sana, una que no existe y una instrucción escondida.
@@ -118,4 +122,6 @@ npm run build
 
 - Las claves viven solo en Render y n8n. El navegador recibe únicamente la clave pública de Supabase.
 - Las evidencias están en un almacén privado y se ven con enlaces temporales. Se eliminan a los 90 días (`DIAS_RETENCION_EVIDENCIAS`).
-- Los números que parecen tarjetas se ocultan en los textos antes de guardarlos o analizarlos. La fotografía original se conserva tal como se tomó: evita fotografiar tarjetas.
+- Los números que parecen tarjetas se ocultan en los textos antes de guardarlos o analizarlos. La fotografía original se conserva tal como se tomó y se envía a Gemini: evita fotografiar tarjetas. Con datos reales usa el nivel de pago de Gemini.
+- El backend solo puede agregar entradas a la bitácora; no puede editarlas ni borrarlas.
+- Cada cuenta puede hacer 20 solicitudes a la IA por minuto.

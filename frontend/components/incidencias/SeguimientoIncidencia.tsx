@@ -13,6 +13,7 @@ import type { NivelPrioridad } from "@/types/operacion";
 export function SeguimientoIncidencia({ incidencia }: { incidencia: Incidencia }) {
   const actualizarTodo = useActualizarTodo();
   const [nota, setNota] = useState("");
+  const [prioridad, setPrioridad] = useState<NivelPrioridad>(incidencia.nivelPrioridad);
   const [ocupado, setOcupado] = useState(false);
   const [mensajeError, setMensajeError] = useState("");
   const sinNota = nota.trim().length === 0;
@@ -34,9 +35,9 @@ export function SeguimientoIncidencia({ incidencia }: { incidencia: Incidencia }
     <div className="space-y-4">
       <Campo etiqueta="Prioridad">
         <select
-          value={incidencia.nivelPrioridad}
+          value={prioridad}
           disabled={ocupado}
-          onChange={(evento) => guardar({ nivelPrioridad: evento.target.value as NivelPrioridad })}
+          onChange={(evento) => setPrioridad(evento.target.value as NivelPrioridad)}
           className={clasesControl}
         >
           {prioridades.map((nivel) => (
@@ -46,6 +47,11 @@ export function SeguimientoIncidencia({ incidencia }: { incidencia: Incidencia }
           ))}
         </select>
       </Campo>
+      {prioridad !== incidencia.nivelPrioridad && (
+        <Boton variante="secundario" ocupado={ocupado} onClick={() => guardar({ nivelPrioridad: prioridad })}>
+          Guardar prioridad
+        </Boton>
+      )}
       <Campo etiqueta="Nota de resolución" ayuda="Obligatoria para cerrar la incidencia.">
         <textarea rows={3} maxLength={2000} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Qué se hizo y cómo quedó" className={clasesControl} />
       </Campo>

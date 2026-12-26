@@ -1,6 +1,7 @@
 """Conexión con Supabase usando la clave de servidor."""
 
 import logging
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
@@ -26,6 +27,20 @@ def obtener_supabase() -> Client:
         configuracion.supabase_url, configuracion.supabase_clave_servidor,
         ClientOptions(httpx_client=httpx.Client(http2=False, timeout=20, follow_redirects=True)),
     )
+
+
+def leer_todo(crear_consulta: Callable[[], Any], tamano: int = 1000) -> list[dict[str, Any]]:
+    """Lee todas las filas por páginas: PostgREST limita cada respuesta.
+
+    «crear_consulta» devuelve una consulta nueva y ordenada de forma estable.
+    """
+    filas: list[dict[str, Any]] = []
+    while True:
+        # Se avanza por lo recibido: el servidor puede devolver menos que «tamano».
+        pagina = crear_consulta().range(len(filas), len(filas) + tamano - 1).execute().data
+        if not pagina:
+            return filas
+        filas += pagina
 
 
 def ejecutar_funcion(nombre: str, parametros: dict[str, Any]) -> Any:

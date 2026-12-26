@@ -15,6 +15,7 @@ class TipoIncidencia(StrEnum):
     PAGO_INCONSISTENTE = "pago_inconsistente"
     ENTREGA_RETRASADA = "entrega_retrasada"
     ENTREGA_SIN_ACTUALIZACION = "entrega_sin_actualizacion"
+    ENTREGA_FALLIDA = "entrega_fallida"
     PROBLEMA_COMERCIO = "problema_comercio"
     PROBLEMA_PRODUCTO = "problema_producto"
     EVIDENCIA_ENTREGA = "evidencia_entrega"

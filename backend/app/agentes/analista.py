@@ -2,6 +2,7 @@
 
 import json
 import logging
+import time
 
 from google.genai.types import ThinkingLevel
 
@@ -14,6 +15,7 @@ from app.reglas.salvaguardas import RespuestaNoFiable, aplicar_salvaguardas
 
 registro = logging.getLogger("tizo_ops")
 INTENTOS = 2
+SEGUNDOS_PARA_REINTENTAR = 60
 
 
 def analizar_caso(contexto: ContextoCaso) -> ResultadoAnalisis:
@@ -24,7 +26,11 @@ def analizar_caso(contexto: ContextoCaso) -> ResultadoAnalisis:
     """
     entrada = json.dumps(contexto.para_modelo(), ensure_ascii=False)
     correccion = ""
+    inicio = time.monotonic()
     for _ in range(INTENTOS):
+        # Sin tiempo para otro intento, el navegador ya habría dejado de esperar.
+        if time.monotonic() - inicio > SEGUNDOS_PARA_REINTENTAR:
+            break
         respuesta = pedir_estructurado(
             INSTRUCCIONES_ANALISIS + correccion, entrada, RespuestaAnalisis, esfuerzo=ThinkingLevel.MEDIUM,
         )

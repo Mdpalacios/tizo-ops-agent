@@ -8,10 +8,11 @@ from fastapi import APIRouter, BackgroundTasks, Query
 from app.agentes.asistente import responder_consulta
 from app.esquemas.gestion import (
     ActualizacionIncidencia, Analisis, ConsultaAsistente, Decision, DecisionRechazo, DetalleIncidencia,
-    Incidencia, Recomendacion, RegistroIncidencia, RespuestaAsistente, ResultadoDeteccion, SolicitudAnalisis,
+    Incidencia, Recomendacion, RegistroIncidencia, RegistroManual, RespuestaAsistente,
+    ResultadoDeteccion, SolicitudAnalisis,
 )
 from app.modelos.catalogos import EstadoIncidencia, NivelPrioridad
-from app.seguridad import Analista, Persona
+from app.seguridad import Analista, AnalistaIa, Persona
 from app.servicios import incidencias
 from app.servicios.analisis import ejecutar_analisis
 from app.servicios.avisos import avisar_nueva_incidencia
@@ -20,13 +21,13 @@ enrutador = APIRouter(prefix="/api", tags=["Agente"])
 
 
 @enrutador.post("/agente/analizar")
-def analizar(solicitud: SolicitudAnalisis, analista: Analista) -> Analisis:
+def analizar(solicitud: SolicitudAnalisis, analista: AnalistaIa) -> Analisis:
     """Analiza una captura, una orden o una incidencia existente."""
     return ejecutar_analisis(solicitud, analista.id)
 
 
 @enrutador.post("/agente/consultar")
-def consultar(consulta: ConsultaAsistente, _: Analista) -> RespuestaAsistente:
+def consultar(consulta: ConsultaAsistente, _: AnalistaIa) -> RespuestaAsistente:
     """Conversación con el asistente de solo lectura."""
     return responder_consulta(consulta.mensajes)
 
@@ -35,15 +36,25 @@ def consultar(consulta: ConsultaAsistente, _: Analista) -> RespuestaAsistente:
 def consultar_incidencias(
     _: Persona, estado: EstadoIncidencia | None = None, prioridad: NivelPrioridad | None = None,
     solo_abiertas: Annotated[bool, Query(alias="soloAbiertas")] = False,
+    limite: Annotated[int, Query(ge=1, le=1000)] = 100,
 ) -> list[Incidencia]:
     """Incidencias por prioridad."""
-    return incidencias.listar_incidencias(estado or "", prioridad or "", solo_abiertas)
+    return incidencias.listar_incidencias(estado or "", prioridad or "", solo_abiertas, limite=limite)
 
 
 @enrutador.post("/incidencias", status_code=201)
 def registrar(datos: RegistroIncidencia, analista: Analista, tareas: BackgroundTasks) -> Incidencia:
     """Confirma un análisis como incidencia y avisa a n8n si es nueva."""
     incidencia, es_nueva = incidencias.registrar_incidencia(datos, analista.id)
+    if es_nueva:
+        tareas.add_task(avisar_nueva_incidencia, incidencia.id)
+    return incidencia
+
+
+@enrutador.post("/incidencias/manual", status_code=201)
+def registrar_manual(datos: RegistroManual, analista: Analista, tareas: BackgroundTasks) -> Incidencia:
+    """Registra una incidencia sin IA, por ejemplo si Gemini no responde."""
+    incidencia, es_nueva = incidencias.registrar_manual(datos, analista.id)
     if es_nueva:
         tareas.add_task(avisar_nueva_incidencia, incidencia.id)
     return incidencia
@@ -73,9 +84,10 @@ def actualizar(id_incidencia: UUID, cambio: ActualizacionIncidencia, analista: A
 @enrutador.get("/recomendaciones")
 def consultar_recomendaciones(
     _: Persona, estado: Annotated[str, Query(pattern="^(|pendiente|aprobada|rechazada)$")] = "",
+    limite: Annotated[int, Query(ge=1, le=1000)] = 100,
 ) -> list[Recomendacion]:
     """Acciones sugeridas por la IA."""
-    return incidencias.listar_recomendaciones(estado)
+    return incidencias.listar_recomendaciones(estado, limite)
 
 
 @enrutador.post("/recomendaciones/{id_recomendacion}/aprobar")

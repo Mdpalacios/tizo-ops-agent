@@ -33,11 +33,11 @@ def _comprobar_codigos(respuesta: RespuestaAnalisis, codigos_permitidos: set[str
 
 
 def _prioridad_con_piso(respuesta: RespuestaAnalisis, orden: Orden | None):
-    """Impide que la IA baje la prioridad que marcan las reglas."""
-    pisos = [
-        alerta.nivel_prioridad for alerta in (orden.alertas if orden else [])
-        if alerta.tipo_incidencia == respuesta.tipo_incidencia
-    ]
+    """Impide que la IA baje la prioridad que marcan las reglas.
+
+    Vale la alerta más urgente de la orden, aunque la IA elija otro tipo.
+    """
+    pisos = [alerta.nivel_prioridad for alerta in (orden.alertas if orden else [])]
     return min([respuesta.nivel_prioridad, *pisos], key=lambda nivel: ORDEN_PRIORIDAD[nivel])
 
 

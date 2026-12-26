@@ -8,11 +8,13 @@ import pytest
 from PIL import Image
 
 from app.agentes.contexto import construir_contexto
+from app.base_datos import evidencias
+from app.base_datos.conexion import leer_todo
 from app.errores import ErrorOperativo
 from app.esquemas.ia import RespuestaAnalisis, RespuestaVision
 from app.esquemas.operacion import Orden
 from app.reglas.archivos import preparar_fotografia
-from app.reglas.codigos import extraer_codigos, normalizar_codigo, ocultar_tarjetas
+from app.reglas.codigos import exigir_codigo_valido, extraer_codigos, normalizar_codigo, ocultar_tarjetas
 from app.reglas.comparacion import comparar_fotografia, leer_monto
 from app.reglas.deteccion import detectar_alertas
 from app.reglas.salvaguardas import RespuestaNoFiable, aplicar_salvaguardas
@@ -219,3 +221,75 @@ def test_fotografia_pierde_la_ubicacion():
 def test_fotografia_invalida(contenido):
     with pytest.raises(ErrorOperativo):
         preparar_fotografia(contenido)
+
+
+# ----------------------------------------------------- Casos que no se pueden perder
+
+
+def test_la_prioridad_minima_no_depende_del_tipo_elegido():
+    orden = crear_orden(entrega={"fecha_estimada": hace(200)})
+    orden.alertas = detectar_alertas(orden, AHORA)
+    resultado = aplicar(orden, tipo_incidencia="otra", nivel_prioridad="baja")
+    assert resultado.nivel_prioridad == "critica"
+
+
+@pytest.mark.parametrize("estado_pago, prioridad", [("confirmado", "critica"), ("pendiente", "alta")])
+def test_entrega_fallida(estado_pago, prioridad):
+    orden = crear_orden(
+        estado_pago=estado_pago, pago={"estado_pago": estado_pago}, entrega={"estado_entrega": "fallida"},
+    )
+    assert ("entrega_fallida", prioridad) in tipos(orden)
+
+
+@pytest.mark.parametrize("texto", ["TZ-99", "TZ-1O24", "hola"])
+def test_un_codigo_mal_escrito_se_avisa(texto):
+    with pytest.raises(ErrorOperativo):
+        exigir_codigo_valido(texto)
+
+
+def test_leer_todo_no_se_queda_en_la_primera_pagina():
+    class Consulta:
+        def range(self, desde, hasta):
+            # El servidor devuelve como máximo 2 filas, aunque se pidan más.
+            self.data = list(range(5))[desde:min(hasta + 1, desde + 2)]
+            return self
+
+        def execute(self):
+            return self
+
+    assert leer_todo(Consulta) == [0, 1, 2, 3, 4]
+
+
+# ------------------------------------------------------------- Privacidad
+
+
+@pytest.mark.parametrize("texto", [
+    "4111.1111.1111.1111", "4111  1111  1111  1111", "4111 - 1111 - 1111 - 1111", "3782.822463.10005",
+])
+def test_ocultar_tarjetas_con_otros_separadores(texto):
+    assert ocultar_tarjetas(texto) == "[número oculto]"
+
+
+def test_la_retencion_solo_borra_archivos_de_capturas_inexistentes(monkeypatch):
+    viva, huerfana = "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
+    borrados = []
+
+    class Bucket:
+        def list(self, ruta, opciones=None):
+            if ruta:
+                return [{"name": "fotografia.jpg"}]
+            return [{"name": n} for n in [viva, huerfana, "otra-cosa"]][opciones["offset"]:]
+
+        def remove(self, rutas):
+            borrados.extend(rutas)
+
+    class Tabla:
+        def __getattr__(self, _):
+            return lambda *a, **k: self
+
+        data = [{"id": viva}]
+
+    monkeypatch.setattr(evidencias, "_bucket", Bucket)
+    monkeypatch.setattr(evidencias, "obtener_supabase", Tabla)
+    assert evidencias._eliminar_huerfanos() == 1
+    assert borrados == [f"{huerfana}/fotografia.jpg"]

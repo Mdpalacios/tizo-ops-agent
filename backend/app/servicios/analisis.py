@@ -11,7 +11,7 @@ from app.errores import ErrorOperativo
 from app.esquemas.gestion import Analisis, SolicitudAnalisis
 from app.esquemas.ia import RespuestaVision
 from app.modelos.catalogos import ESTADOS_ABIERTOS
-from app.reglas.codigos import normalizar_codigo, ocultar_tarjetas
+from app.reglas.codigos import exigir_codigo_valido, normalizar_codigo, ocultar_tarjetas
 from app.servicios.capturas import obtener_captura
 from app.servicios.incidencias import convertir_analisis, listar_incidencias, obtener_incidencia
 from app.servicios.ordenes import buscar_orden
@@ -23,7 +23,7 @@ def _aplicar_correcciones(solicitud: SolicitudAnalisis, captura: dict) -> dict:
     if solicitud.descripcion_operador is not None:
         cambios["descripcion_operador"] = ocultar_tarjetas(solicitud.descripcion_operador.strip()) or None
     if solicitud.codigo_orden is not None:
-        cambios["codigo_orden_detectado"] = normalizar_codigo(solicitud.codigo_orden)
+        cambios["codigo_orden_detectado"] = exigir_codigo_valido(solicitud.codigo_orden)
         orden = buscar_orden(solicitud.codigo_orden)
         cambios["orden_id"] = orden.id if orden else None
     if cambios:
@@ -49,8 +49,7 @@ def ejecutar_analisis(solicitud: SolicitudAnalisis, usuario_id: str) -> Analisis
         captura = _aplicar_correcciones(solicitud, captura)
         codigo, descripcion = captura["codigo_orden_detectado"], captura["descripcion_operador"]
 
-    if codigo and normalizar_codigo(codigo) is None:
-        raise ErrorOperativo("El código de orden debe tener la forma TZ-1024.")
+    exigir_codigo_valido(codigo)
     orden = buscar_orden(codigo)
     if orden is None and not (captura or solicitud.id_incidencia):
         raise ErrorOperativo(f"No existe una orden con el código {codigo}.", 404)

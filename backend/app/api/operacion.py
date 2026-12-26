@@ -36,9 +36,10 @@ def consultar_ordenes(
     ] = "",
     pais: Literal["", "Nicaragua", "Guatemala"] = "",
     solo_alertas: Annotated[bool, Query(alias="soloAlertas")] = False,
+    limite: Annotated[int, Query(ge=1, le=1000)] = 100,
 ) -> list[Orden]:
     """Órdenes con comercio, pagos, entrega y alertas."""
-    return ordenes.listar_ordenes(busqueda, estado_orden, pais, solo_alertas)
+    return ordenes.listar_ordenes(busqueda, estado_orden, pais, solo_alertas, limite=limite)
 
 
 @enrutador.get("/ordenes/{id_orden}")

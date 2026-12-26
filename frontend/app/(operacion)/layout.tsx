@@ -8,6 +8,7 @@ import { Boton } from "@/components/interfaz/Boton";
 import { Cargando, Contenido } from "@/components/interfaz/Contenido";
 import { Navegacion } from "@/components/interfaz/Navegacion";
 import { usePerfil } from "@/lib/servicios/consultas";
+import { olvidarBorradores } from "@/lib/utilidades/borrador";
 import { obtenerSupabase } from "@/lib/supabase/cliente";
 
 /** Zona con sesión: comprueba el perfil antes de mostrar las secciones. */
@@ -45,6 +46,7 @@ export default function EstructuraOperacion({ children }: { children: ReactNode 
       setHaySesion(Boolean(sesion));
       if (!sesion) {
         // Borra los datos de la persona anterior antes de salir.
+        olvidarBorradores();
         mutate(() => true, undefined, { revalidate: false });
         enrutador.replace("/acceso");
       }

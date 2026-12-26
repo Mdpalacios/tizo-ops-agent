@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { DecisionRecomendacion } from "@/components/incidencias/DecisionRecomendacion";
 import { Contenido } from "@/components/interfaz/Contenido";
+import { VerMas } from "@/components/interfaz/VerMas";
 import { Bloque, Encabezado, Fichas, SinResultados } from "@/components/interfaz/Elementos";
 import { useConsulta } from "@/lib/servicios/consultas";
 import { etiquetasTipo } from "@/lib/utilidades/etiquetas";
@@ -14,7 +15,8 @@ const opcionesEstado = { pendiente: "Pendientes", aprobada: "Aprobadas", rechaza
 /** Acciones sugeridas que esperan una decisión, o ya decididas. */
 export default function PaginaRecomendaciones() {
   const [estado, setEstado] = useState("pendiente");
-  const consulta = useConsulta<Recomendacion[]>(`/api/recomendaciones?estado=${estado}`, 60);
+  const [limite, setLimite] = useState(100);
+  const consulta = useConsulta<Recomendacion[]>(`/api/recomendaciones?estado=${estado}&limite=${limite}`, 60);
   return (
     <>
       <Encabezado titulo="Por decidir" detalle="Acciones sugeridas que esperan tu decisión. Ninguna se ejecuta sola." />
@@ -39,6 +41,7 @@ export default function PaginaRecomendaciones() {
                   <DecisionRecomendacion recomendacion={recomendacion} />
                 </Bloque>
               ))}
+              {estado !== "pendiente" && <VerMas cantidad={recomendaciones.length} limite={limite} alPedir={setLimite} />}
             </div>
           )
         }

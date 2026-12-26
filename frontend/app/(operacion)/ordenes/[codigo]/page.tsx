@@ -10,6 +10,7 @@ import { enviar, leerMensajeError } from "@/lib/servicios/api";
 import { useConsulta, usePerfil } from "@/lib/servicios/consultas";
 import { etiquetar } from "@/lib/utilidades/etiquetas";
 import { formatearFecha, formatearMonto } from "@/lib/utilidades/formato";
+import { useBorrador } from "@/lib/utilidades/borrador";
 import type { Analisis } from "@/types/gestion";
 import type { Orden } from "@/types/operacion";
 
@@ -103,7 +104,7 @@ export default function PaginaOrden() {
   const { codigo } = useParams<{ codigo: string }>();
   const { data: perfil } = usePerfil();
   const consulta = useConsulta<Orden>(`/api/ordenes/${encodeURIComponent(codigo)}`);
-  const [analisis, setAnalisis] = useState<Analisis | null>(null);
+  const [analisis, setAnalisis] = useBorrador<Analisis | null>(`orden.${codigo}.analisis`, null);
   const [ocupado, setOcupado] = useState(false);
   const [mensajeError, setMensajeError] = useState("");
 

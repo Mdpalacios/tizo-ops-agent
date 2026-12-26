@@ -53,7 +53,7 @@ Cada análisis conserva el contexto que recibió la IA, el modelo y la versión 
 |---|---|---|
 | 1. Aviso de nueva incidencia | Al registrarse una incidencia | La consulta, comprueba que no se haya notificado y entrega el aviso |
 | 2. Seguimiento | Cada 2 horas | Detecta problemas nuevos y recuerda las incidencias sin avances |
-| 3. Resumen diario | 7:00, hora de Managua | Genera el resumen con IA y elimina evidencias vencidas |
+| 3. Resumen diario | 7:00, hora de Managua | Elimina evidencias vencidas y genera el resumen con IA |
 
 La API y n8n se identifican con la misma clave en la cabecera `X-Clave-Automatizacion`. Los avisos son idempotentes: si un flujo se repite, no hay duplicados.
 
@@ -68,11 +68,12 @@ Los umbrales son supuestos para la demostración, porque Tizo no los ha publicad
 | El registro de pagos no coincide con la orden | Alta |
 | Entrega después de su hora estimada | Media; alta desde 30 min; crítica desde 120 min |
 | Entrega sin noticias por 30 min | Media |
+| Entrega fallida en una orden abierta | Alta; crítica si ya está pagada |
 
 ## Decisiones
 
 - **Las reglas detectan y la IA interpreta.** Un retraso es una resta: no necesita un modelo. La IA aporta en lo que las reglas no pueden leer: una fotografía, una descripción o una contradicción.
-- **La IA no puede bajar la prioridad de una regla.** Puede subirla si el contexto lo justifica.
+- **La IA no puede bajar la prioridad de una regla,** aunque elija otro tipo de incidencia. Puede subirla si el contexto lo justifica.
 - **Confirmar antes de registrar.** El analista ve el análisis completo antes de crear la incidencia.
 - **Sin repetidos.** Una huella del contenido reconoce la misma captura y lleva a la incidencia existente.
 - **Sin acciones irreversibles.** La lista de acciones es cerrada y no incluye cancelar, cobrar ni reembolsar.

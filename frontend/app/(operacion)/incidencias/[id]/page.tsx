@@ -29,7 +29,7 @@ function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
     <Bloque titulo="Evidencias">
       <div className="space-y-4">
         {incidencia.evidencias.map((evidencia) => (
-          <div key={evidencia.tipoArchivo}>{mostrar(evidencia)}</div>
+          <div key={evidencia.creadoEn}>{mostrar(evidencia)}</div>
         ))}
         {incidencia.captura.descripcionOperador && (
           <blockquote className="rounded-2xl bg-fondo px-4 py-3">{incidencia.captura.descripcionOperador}</blockquote>
@@ -40,7 +40,7 @@ function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
 }
 
 /** Pide un análisis para una incidencia que todavía no tiene recomendación. */
-function SolicitudAnalisis({ idIncidencia }: { idIncidencia: string }) {
+function SolicitudAnalisis({ idIncidencia, rechazada }: { idIncidencia: string; rechazada: boolean }) {
   const actualizarTodo = useActualizarTodo();
   const [ocupado, setOcupado] = useState(false);
   const [mensajeError, setMensajeError] = useState("");
@@ -59,7 +59,7 @@ function SolicitudAnalisis({ idIncidencia }: { idIncidencia: string }) {
   }
 
   return (
-    <Bloque titulo="Siguiente paso">
+    <Bloque titulo={rechazada ? "Pedir otra recomendación" : "Siguiente paso"}>
       <p className="mb-4">Compara los registros de la orden para entender qué pasó y qué conviene hacer.</p>
       {mensajeError && <div className="mb-3"><Aviso tono="error">{mensajeError}</Aviso></div>}
       <Boton ocupado={ocupado} onClick={analizar}>
@@ -110,7 +110,9 @@ export default function PaginaIncidencia() {
                     <DecisionRecomendacion recomendacion={recomendacion} />
                   </Bloque>
                 ))}
-                {incidencia.recomendaciones.length === 0 && abierta && esAnalista && <SolicitudAnalisis idIncidencia={incidencia.id} />}
+                {abierta && esAnalista && incidencia.recomendaciones.every((r) => r.estadoRecomendacion === "rechazada") && (
+                  <SolicitudAnalisis idIncidencia={incidencia.id} rechazada={incidencia.recomendaciones.length > 0} />
+                )}
                 {incidencia.analisis[0] && (
                   <Bloque titulo="Análisis">
                     <VistaAnalisis analisis={incidencia.analisis[0]} />

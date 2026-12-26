@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useDeferredValue, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Contenido } from "@/components/interfaz/Contenido";
+import { VerMas } from "@/components/interfaz/VerMas";
 import { Encabezado, Ficha, Fichas, SinResultados, clasesControl } from "@/components/interfaz/Elementos";
 import { TarjetaOrden } from "@/components/ordenes/TarjetaOrden";
 import { useConsulta } from "@/lib/servicios/consultas";
@@ -16,12 +17,18 @@ function ListaOrdenes() {
   const [busqueda, setBusqueda] = useState("");
   const [estadoOrden, setEstadoOrden] = useState("");
   const [soloAlertas, setSoloAlertas] = useState(useSearchParams().has("alertas"));
+  const [limite, setLimite] = useState(100);
   // La búsqueda espera a que la persona termine de escribir.
-  const busquedaDiferida = useDeferredValue(busqueda);
+  const [busquedaDiferida, setBusquedaDiferida] = useState("");
+  useEffect(() => {
+    const temporizador = setTimeout(() => setBusquedaDiferida(busqueda), 400);
+    return () => clearTimeout(temporizador);
+  }, [busqueda]);
   const parametros = new URLSearchParams({
     busqueda: busquedaDiferida,
     estadoOrden,
     soloAlertas: String(soloAlertas),
+    limite: String(limite),
   });
   const consulta = useConsulta<Orden[]>(`/api/ordenes?${parametros}`, 60);
   const hayFiltros = Boolean(busqueda || estadoOrden || soloAlertas);
@@ -43,10 +50,13 @@ function ListaOrdenes() {
               {hayFiltros ? "Prueba con otro código o quita algún filtro." : "Aparecerán aquí cuando se registren en la base de datos."}
             </SinResultados>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {ordenes.map((orden) => (
-                <TarjetaOrden key={orden.id} orden={orden} />
-              ))}
+            <div className="space-y-4">
+              <div className="grid gap-3 md:grid-cols-2">
+                {ordenes.map((orden) => (
+                  <TarjetaOrden key={orden.id} orden={orden} />
+                ))}
+              </div>
+              <VerMas cantidad={ordenes.length} limite={limite} alPedir={setLimite} />
             </div>
           )
         }

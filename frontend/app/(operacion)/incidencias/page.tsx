@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { TarjetaIncidencia } from "@/components/incidencias/TarjetaIncidencia";
 import { Contenido } from "@/components/interfaz/Contenido";
+import { VerMas } from "@/components/interfaz/VerMas";
 import { Encabezado, Fichas, SinResultados } from "@/components/interfaz/Elementos";
 import { useConsulta } from "@/lib/servicios/consultas";
 import { etiquetasPrioridad } from "@/lib/utilidades/etiquetas";
@@ -22,7 +23,8 @@ const opcionesPrioridad = { "": "Toda prioridad", ...etiquetasPrioridad };
 export default function PaginaIncidencias() {
   const [estado, setEstado] = useState("abiertas");
   const [prioridad, setPrioridad] = useState("");
-  const ruta = `/api/incidencias?${filtrosEstado[estado]}${prioridad && `&prioridad=${prioridad}`}`;
+  const [limite, setLimite] = useState(100);
+  const ruta = `/api/incidencias?${filtrosEstado[estado]}${prioridad && `&prioridad=${prioridad}`}&limite=${limite}`;
   const consulta = useConsulta<Incidencia[]>(ruta, 60);
   return (
     <>
@@ -38,10 +40,14 @@ export default function PaginaIncidencias() {
               Se crean al capturar un caso o cuando una orden se sale de lo normal.
             </SinResultados>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {incidencias.map((incidencia) => (
-                <TarjetaIncidencia key={incidencia.id} incidencia={incidencia} />
-              ))}
+            <div className="space-y-4">
+              <div className="grid gap-3 md:grid-cols-2">
+                {incidencias.map((incidencia) => (
+                  <TarjetaIncidencia key={incidencia.id} incidencia={incidencia} />
+                ))}
+              </div>
+              {/* Las abiertas llegan completas. */}
+              {estado !== "abiertas" && <VerMas cantidad={incidencias.length} limite={limite} alPedir={setLimite} />}
             </div>
           )
         }

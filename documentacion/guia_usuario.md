@@ -15,6 +15,8 @@ Abre la aplicación en el celular e inicia sesión con tu correo. Para instalarl
 
 Hasta el último paso no se registra ninguna incidencia.
 
+Si el análisis no responde, usa **Registrar sin análisis** en la pantalla **Capturar**.
+
 ## Decidir
 
 Abre la incidencia y lee la recomendación. **Aprobar** o **Rechazar** guarda tu decisión con tu nombre y la hora. Al rechazar se pide un motivo. Aprobar no envía mensajes ni cambia la orden: tú realizas la acción.

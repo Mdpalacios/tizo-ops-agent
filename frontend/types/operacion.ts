@@ -9,6 +9,7 @@ export type TipoIncidencia =
   | "pago_inconsistente"
   | "entrega_retrasada"
   | "entrega_sin_actualizacion"
+  | "entrega_fallida"
   | "problema_comercio"
   | "problema_producto"
   | "evidencia_entrega"

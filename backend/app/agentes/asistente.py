@@ -4,6 +4,7 @@ El modelo decide qué consultar; Python ejecuta la consulta. Ninguna
 herramienta modifica datos.
 """
 
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -19,6 +20,8 @@ from app.servicios.ordenes import buscar_orden, listar_ordenes
 
 MAXIMO_VUELTAS = 5
 MAXIMO_FILAS = 25
+# Pasado este tiempo no se empieza otra vuelta.
+SEGUNDOS_MAXIMOS = 90
 
 
 def _consultar_orden(codigo_orden: str) -> Any:
@@ -113,7 +116,10 @@ def responder_consulta(mensajes: list[MensajeConversacion]) -> RespuestaAsistent
         for m in mensajes
     ]
     consultas: list[str] = []
+    inicio = time.monotonic()
     for _ in range(MAXIMO_VUELTAS):
+        if time.monotonic() - inicio > SEGUNDOS_MAXIMOS:
+            break
         respuesta = generar(conversacion, INSTRUCCIONES_ASISTENTE, tools=[_HERRAMIENTAS])
         llamadas = respuesta.function_calls
         if not llamadas:

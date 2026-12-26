@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useConsulta } from "@/lib/servicios/consultas";
 import { obtenerSupabase } from "@/lib/supabase/cliente";
+import { useCerrarConEscape } from "@/lib/utilidades/escape";
 import type { Indicadores, Perfil } from "@/types/gestion";
 import { Icono, type NombreIcono } from "./Icono";
 import { Manchas } from "./Manchas";
@@ -43,6 +44,7 @@ export function Navegacion({ perfil }: { perfil: Perfil }) {
   const rutaActual = usePathname();
   const { data: indicadores } = useConsulta<Indicadores>("/api/indicadores", 60);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  useCerrarConEscape(menuAbierto, () => setMenuAbierto(false));
   const estaActiva = (ruta: string) => rutaActual === ruta || rutaActual.startsWith(`${ruta}/`);
   const cerrarSesion = () => obtenerSupabase().auth.signOut();
   const pendientes: Record<string, number> = {

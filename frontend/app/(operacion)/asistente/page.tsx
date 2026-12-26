@@ -5,6 +5,7 @@ import { Boton } from "@/components/interfaz/Boton";
 import { Aviso, Encabezado, clasesControl } from "@/components/interfaz/Elementos";
 import { Icono } from "@/components/interfaz/Icono";
 import { enviar, leerMensajeError } from "@/lib/servicios/api";
+import { usePerfil } from "@/lib/servicios/consultas";
 import type { MensajeConversacion, RespuestaAsistente } from "@/types/gestion";
 
 interface Turno extends MensajeConversacion {
@@ -21,6 +22,7 @@ const MAXIMO_TURNOS = 19;
 
 /** Preguntas en lenguaje natural sobre los registros. No los modifica. */
 export default function PaginaAsistente() {
+  const { data: perfil } = usePerfil();
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [pregunta, setPregunta] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -55,6 +57,15 @@ export default function PaginaAsistente() {
   function enviarFormulario(evento: FormEvent) {
     evento.preventDefault();
     if (pregunta.trim() && !ocupado) preguntar(pregunta.trim());
+  }
+
+  if (perfil?.rol === "consulta") {
+    return (
+      <>
+        <Encabezado titulo="Consultas" />
+        <Aviso tono="atencion">Tu cuenta es de solo lectura. Las consultas necesitan el rol de analista.</Aviso>
+      </>
+    );
   }
 
   return (

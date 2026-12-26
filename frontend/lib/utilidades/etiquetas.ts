@@ -17,6 +17,7 @@ export const etiquetasTipo: Record<TipoIncidencia, string> = {
   pago_inconsistente: "Pago inconsistente",
   entrega_retrasada: "Entrega retrasada",
   entrega_sin_actualizacion: "Entrega sin actualización",
+  entrega_fallida: "Entrega fallida",
   problema_comercio: "Problema del comercio",
   problema_producto: "Problema con el producto",
   evidencia_entrega: "Evidencia de entrega",
@@ -58,6 +59,7 @@ const etiquetasGenerales: Record<string, string> = {
   captura: "Captura del analista",
   reglas: "Detección automática",
   consulta: "Análisis de una orden",
+  manual: "Registro manual",
   // Destinatarios
   cliente: "Cliente",
   comercio: "Comercio",
@@ -76,6 +78,7 @@ const etiquetasGenerales: Record<string, string> = {
   incidencia_registrada: "Incidencia registrada",
   incidencia_detectada: "Incidencia detectada por las reglas",
   incidencia_actualizada: "Incidencia actualizada",
+  analisis_vinculado: "Análisis sumado a la incidencia",
   recomendacion_aprobada: "Recomendación aprobada",
   recomendacion_rechazada: "Recomendación rechazada",
   aviso_nueva_incidencia: "Aviso de nueva incidencia",

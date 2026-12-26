@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { CapturaFotografia } from "@/components/camara/CapturaFotografia";
 import { ConfirmacionIncidencia } from "@/components/incidencias/ConfirmacionIncidencia";
+import { RegistroManual } from "@/components/incidencias/RegistroManual";
 import { RevisionCaptura } from "@/components/incidencias/RevisionCaptura";
 import { Boton, clasesBoton } from "@/components/interfaz/Boton";
 import { Aviso, Bloque, Campo, Encabezado, Ficha, Pasos, clasesControl } from "@/components/interfaz/Elementos";
 import { leerMensajeError } from "@/lib/servicios/api";
 import { enviarCaptura } from "@/lib/servicios/capturas";
 import { usePerfil } from "@/lib/servicios/consultas";
+import { useBorrador } from "@/lib/utilidades/borrador";
 import type { Analisis, Captura } from "@/types/gestion";
 
 const pasos = ["Capturar", "Revisar", "Confirmar"];
@@ -19,11 +21,11 @@ const problemasFrecuentes = ["Sin repartidor", "Pago pendiente", "Va con retraso
 /** Recorrido de captura: capturar, revisar lo leído y confirmar el análisis. */
 export default function PaginaCaptura() {
   const { data: perfil } = usePerfil();
-  const [fotografia, setFotografia] = useState<Blob | null>(null);
-  const [codigoOrden, setCodigoOrden] = useState("");
-  const [descripcionOperador, setDescripcionOperador] = useState("");
-  const [captura, setCaptura] = useState<Captura | null>(null);
-  const [analisis, setAnalisis] = useState<Analisis | null>(null);
+  const [fotografia, setFotografia] = useBorrador<Blob | null>("captura.fotografia", null);
+  const [codigoOrden, setCodigoOrden] = useBorrador("captura.codigo", "");
+  const [descripcionOperador, setDescripcionOperador] = useBorrador("captura.descripcion", "");
+  const [captura, setCaptura] = useBorrador<Captura | null>("captura.leida", null);
+  const [analisis, setAnalisis] = useBorrador<Analisis | null>("captura.analisis", null);
   const [ocupado, setOcupado] = useState(false);
   const [mensajeError, setMensajeError] = useState("");
 
@@ -125,6 +127,7 @@ export default function PaginaCaptura() {
         <Boton ocupado={ocupado} disabled={!fotografia && !descripcionOperador.trim()} onClick={procesar} className="w-full">
           {ocupado ? "Leyendo la captura…" : "Continuar"}
         </Boton>
+        <RegistroManual codigoInicial={codigoOrden} descripcionInicial={descripcionOperador} />
       </div>
     </div>
   );

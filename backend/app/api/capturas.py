@@ -6,7 +6,7 @@ from fastapi import APIRouter, File, Form, UploadFile
 
 from app.esquemas.gestion import Captura
 from app.reglas.archivos import MAXIMO_BYTES_FOTOGRAFIA, preparar_fotografia
-from app.seguridad import Analista
+from app.seguridad import AnalistaIa
 from app.servicios.capturas import procesar_captura
 
 enrutador = APIRouter(prefix="/api/capturas", tags=["Capturas"])
@@ -14,7 +14,7 @@ enrutador = APIRouter(prefix="/api/capturas", tags=["Capturas"])
 
 @enrutador.post("")
 def capturar(
-    analista: Analista,
+    analista: AnalistaIa,
     fotografia: Annotated[UploadFile | None, File()] = None,
     codigo_orden: Annotated[str | None, Form(alias="codigoOrden", max_length=20)] = None,
     descripcion: Annotated[str | None, Form(alias="descripcionOperador", max_length=2000)] = None,
