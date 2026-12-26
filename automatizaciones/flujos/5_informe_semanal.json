@@ -1,0 +1,337 @@
+{
+  "name": "Tizo 5 · Informe semanal",
+  "nodes": [
+    {
+      "id": "Todos los días a las 18:00",
+      "name": "Todos los días a las 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Configuración",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "url",
+              "name": "urlBackend",
+              "value": "https://TU-API.onrender.com",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Despertar servidor",
+      "name": "Despertar servidor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Configuración').first().json.urlBackend }}/api/salud",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "Esperar arranque",
+      "name": "Esperar arranque",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "amount": 90,
+        "unit": "seconds"
+      },
+      "webhookId": "tizo-espera"
+    },
+    {
+      "id": "Leer indicadores",
+      "name": "Leer indicadores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Configuración').first().json.urlBackend }}/api/automatizaciones/indicadores",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Tizo Ops Agent - clave de automatización"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "Anotar el día",
+      "name": "Anotar el día",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_DE_TU_HOJA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hoja 1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.toISODate() }}",
+            "ordenesActivas": "={{ $json.ordenesActivas }}",
+            "ordenesConAlerta": "={{ $json.ordenesConAlerta }}",
+            "incidenciasAbiertas": "={{ $json.incidenciasAbiertas }}",
+            "recomendacionesPendientes": "={{ $json.recomendacionesPendientes }}",
+            "criticas": "={{ $json.incidenciasPorPrioridad.critica ?? 0 }}",
+            "altas": "={{ $json.incidenciasPorPrioridad.alta ?? 0 }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Tizo Ops Agent - Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "Lunes a las 8:00",
+      "name": "Lunes a las 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Leer la hoja",
+      "name": "Leer la hoja",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_DE_TU_HOJA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hoja 1"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Tizo Ops Agent - Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "Calcular promedios",
+      "name": "Calcular promedios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const filas = $input.all().map(i => i.json).slice(-7);\nconst promedio = c => (filas.reduce((s, f) => s + Number(f[c] || 0), 0) / (filas.length || 1)).toFixed(1);\nreturn [{ json: { texto:\n  `Resumen de ${filas.length} días (datos de demostración)\\n` +\n  `Órdenes con alerta, promedio diario: ${promedio('ordenesConAlerta')}\\n` +\n  `Incidencias abiertas, promedio diario: ${promedio('incidenciasAbiertas')}\\n` +\n  `Críticas, promedio diario: ${promedio('criticas')}`\n} }];"
+      }
+    },
+    {
+      "id": "Enviar informe",
+      "name": "Enviar informe",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        240
+      ],
+      "parameters": {
+        "sendTo": "destinatario@ejemplo.com",
+        "subject": "Informe semanal de operaciones",
+        "emailType": "text",
+        "message": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Tizo Ops Agent - Gmail"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Todos los días a las 18:00": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Despertar servidor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Despertar servidor": {
+      "main": [
+        [
+          {
+            "node": "Esperar arranque",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar arranque": {
+      "main": [
+        [
+          {
+            "node": "Leer indicadores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer indicadores": {
+      "main": [
+        [
+          {
+            "node": "Anotar el día",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lunes a las 8:00": {
+      "main": [
+        [
+          {
+            "node": "Leer la hoja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer la hoja": {
+      "main": [
+        [
+          {
+            "node": "Calcular promedios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular promedios": {
+      "main": [
+        [
+          {
+            "node": "Enviar informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Managua",
+    "executionOrder": "v1"
+  },
+  "active": false
+}

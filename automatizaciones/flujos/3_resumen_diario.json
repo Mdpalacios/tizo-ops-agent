@@ -39,7 +39,7 @@
             {
               "id": "url",
               "name": "urlBackend",
-              "value": "https://tizo-ops-agent-api.onrender.com",
+              "value": "https://TU-API.onrender.com",
               "type": "string"
             }
           ]
@@ -47,12 +47,45 @@
       }
     },
     {
+      "id": "Despertar servidor 3",
+      "name": "Despertar servidor 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Configuración').first().json.urlBackend }}/api/salud",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "Esperar arranque 3",
+      "name": "Esperar arranque 3",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "amount": 90,
+        "unit": "seconds"
+      },
+      "webhookId": "tizo-espera3"
+    },
+    {
       "id": "Eliminar evidencias vencidas",
       "name": "Eliminar evidencias vencidas",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        448,
+        896,
         0
       ],
       "parameters": {
@@ -81,7 +114,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        672,
+        1120,
         0
       ],
       "parameters": {
@@ -110,7 +143,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        896,
+        1344,
         0
       ],
       "parameters": {
@@ -150,7 +183,7 @@
       "main": [
         [
           {
-            "node": "Eliminar evidencias vencidas",
+            "node": "Despertar servidor 3",
             "type": "main",
             "index": 0
           }
@@ -173,6 +206,28 @@
         [
           {
             "node": "Generar y anunciar el resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Despertar servidor 3": {
+      "main": [
+        [
+          {
+            "node": "Esperar arranque 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar arranque 3": {
+      "main": [
+        [
+          {
+            "node": "Eliminar evidencias vencidas",
             "type": "main",
             "index": 0
           }

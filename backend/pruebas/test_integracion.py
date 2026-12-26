@@ -5,6 +5,7 @@ import os
 import httpx
 import pytest
 
+from app.configuracion import obtener_configuracion
 from pruebas.conftest import CLAVE_AUTOMATIZACION
 from pruebas.doble_gemini import ANALISIS
 
@@ -116,6 +117,25 @@ def test_deteccion_no_duplica_y_permite_analizar(api, doble, analista):
     indicadores = api.get("/api/indicadores", headers=analista).json()
     assert indicadores["incidenciasAbiertas"] == 6
     assert indicadores["recomendacionesPendientes"] == 1
+
+
+def test_reporte_de_campo(api, doble, analista, lector, foto_jpg, monkeypatch):
+    autor = api.get("/api/perfil", headers=lector).json()["id"]
+    monkeypatch.setattr(obtener_configuracion(), "usuario_reportes_id", autor)
+    reporte = api.post(
+        "/api/automatizaciones/capturas", headers=N8N, data={"descripcionOperador": DESCRIPCION},
+        files={"fotografia": ("f.jpg", foto_jpg, "image/jpeg")},
+    ).json()
+    pendientes = api.get("/api/capturas/reportes", headers=analista).json()
+    assert [c["id"] for c in pendientes] == [reporte["id"]]
+    assert api.get("/api/incidencias", headers=analista).json() == []
+
+    analisis = api.post("/api/agente/analizar", headers=analista, json={"idCaptura": reporte["id"]}).json()
+    api.post("/api/incidencias", headers=analista, json={
+        "idAnalisis": analisis["id"], "tipoIncidencia": "pago_inconsistente", "nivelPrioridad": "alta",
+        "descripcion": "Reporte confirmado.",
+    })
+    assert api.get("/api/capturas/reportes", headers=analista).json() == []
 
 
 def test_orden_inexistente_no_se_inventa(api, doble, analista, foto_jpg):

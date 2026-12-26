@@ -76,13 +76,18 @@ MAXIMO_IA_POR_MINUTO = 20
 _usos_ia: dict[str, list[float]] = {}
 
 
-def limitar_uso_ia(analista: Analista) -> Perfil:
+def contar_uso_ia(usuario_id: str) -> None:
     """Impide que una cuenta agote la cuota de la IA."""
     ahora = time.monotonic()
-    usos = [momento for momento in _usos_ia.get(analista.id, []) if ahora - momento < 60]
+    usos = [momento for momento in _usos_ia.get(usuario_id, []) if ahora - momento < 60]
     if len(usos) >= MAXIMO_IA_POR_MINUTO:
         raise ErrorOperativo("Hiciste muchas solicitudes seguidas. Espera un minuto.", 429)
-    _usos_ia[analista.id] = [*usos, ahora]
+    _usos_ia[usuario_id] = [*usos, ahora]
+
+
+def limitar_uso_ia(analista: Analista) -> Perfil:
+    """Aplica el límite de la IA a quien hace la solicitud."""
+    contar_uso_ia(analista.id)
     return analista
 
 

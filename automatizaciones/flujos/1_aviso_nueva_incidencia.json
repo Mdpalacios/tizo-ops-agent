@@ -40,7 +40,7 @@
             {
               "id": "url",
               "name": "urlBackend",
-              "value": "https://tizo-ops-agent-api.onrender.com",
+              "value": "https://TU-API.onrender.com",
               "type": "string"
             },
             {

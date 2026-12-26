@@ -39,3 +39,7 @@ Abre la incidencia y lee la recomendación. **Aprobar** o **Rechazar** guarda tu
 - **Confianza:** qué tan seguro es el análisis. Con un valor bajo, revisa con más cuidado.
 
 La fotografía de un comprobante no confirma un pago. Solo lo confirma el registro de pagos.
+
+## Reportes de campo
+
+Lo que llega por Telegram aparece al final de **Capturar**, en «Reportes de campo por revisar», durante 7 días. Toca **Revisar**, corrige lo que haga falta y analiza. No se registra ninguna incidencia sin tu confirmación.

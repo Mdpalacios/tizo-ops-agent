@@ -22,6 +22,8 @@ services:
         sync: false
       - key: SUPABASE_CLAVE_SERVIDOR
         sync: false
+      - key: USUARIO_REPORTES_ID
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODELO

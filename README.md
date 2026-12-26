@@ -1,8 +1,9 @@
 # Tizo Ops Agent
 
-Agente de inteligencia artificial para el analista de Operaciones de Tizo. Desde el celular, el analista toma una fotografía, describe lo que sucede y recibe un análisis contrastado con los registros de órdenes, pagos y entregas. El agente clasifica el problema, le asigna una prioridad y propone una acción. La persona la aprueba o la rechaza, y todo queda en el historial.
+> [!IMPORTANT]
+> **PROYECTO NO OFICIAL.** No está afiliado a Tizo, ni cuenta con su respaldo, ni se conecta a sus sistemas. **Todos los datos son ficticios.**
 
-Proyecto para el «Challenge Tizo: AI First». **Todos los datos son ficticios.**
+Agente de inteligencia artificial para el analista de Operaciones de Tizo. Desde el celular, el analista toma una fotografía, describe lo que sucede y recibe un análisis contrastado con los registros de órdenes, pagos y entregas. El agente clasifica el problema, le asigna una prioridad y propone una acción. La persona la aprueba o la rechaza, y todo queda en el historial.
 
 ## Qué hace
 
@@ -12,7 +13,8 @@ Proyecto para el «Challenge Tizo: AI First». **Todos los datos son ficticios.*
 - Detecta órdenes sin repartidor, pagos pendientes o que no cuadran, y entregas retrasadas o sin noticias.
 - Clasifica, prioriza y recomienda una acción justificada. No cancela, cobra ni reembolsa.
 - Pide aprobación humana y conserva evidencias, análisis y decisiones.
-- Automatiza avisos, seguimiento y resumen diario con n8n.
+- Automatiza avisos, seguimiento, resumen diario, informe semanal y aviso de fallas con n8n.
+- Recibe reportes de campo por Telegram, que el analista revisa antes de convertirlos en incidencia.
 
 ## Cómo está armado
 
@@ -21,7 +23,7 @@ Proyecto para el «Challenge Tizo: AI First». **Todos los datos son ficticios.*
 | `frontend/` | Aplicación web instalable: Next.js, TypeScript y Tailwind | Vercel |
 | `backend/` | API: FastAPI, reglas de operación y agente con Gemini | Render |
 | `base_datos/` | Esquema y datos de demostración de PostgreSQL | Supabase |
-| `automatizaciones/flujos/` | Tres flujos exportados | n8n |
+| `automatizaciones/flujos/` | Seis flujos exportados | n8n |
 | `documentacion/` | [Arquitectura](documentacion/arquitectura.md), [instrucciones de la IA](documentacion/instrucciones_ia.md) y [guía de usuario](documentacion/guia_usuario.md) | |
 
 ## Ejecutar en local
@@ -79,13 +81,23 @@ Abre `http://localhost:3000`. El navegador solo permite la cámara en `localhost
 El orden importa, porque cada servicio necesita la dirección del anterior.
 
 1. **Supabase.** Sigue los pasos 1 y 2 de la sección anterior.
-2. **Vercel.** Importa el repositorio con `frontend` como directorio raíz. Agrega las tres variables `NEXT_PUBLIC_…`. La del backend es `https://tizo-ops-agent-api.onrender.com`, salvo que Render asigne otra.
+2. **Vercel.** Importa el repositorio con `frontend` como directorio raíz. Agrega las tres variables `NEXT_PUBLIC_…`. La del backend se completa después del paso 3, con la que asigne Render; luego vuelve a desplegar.
 3. **Render.** En **New > Blueprint**, elige el repositorio. Render lee `render.yaml` y pide las claves de Supabase y Gemini, la dirección de Vercel (`ORIGENES_PERMITIDOS`) y la del webhook (`N8N_URL`). Comprueba que `/api/salud` responda.
 4. **n8n.**
    - Crea una credencial **Header Auth** con el nombre de cabecera `X-Clave-Automatizacion` y el valor de `N8N_CLAVE_WEBHOOK` que generó Render.
-   - Importa los tres archivos de `automatizaciones/flujos/` y elige esa credencial en el webhook y en cada nodo HTTP.
-   - Si Render asignó otra dirección, cámbiala en el nodo **Configuración** de cada flujo.
+   - Importa los archivos de `automatizaciones/flujos/` y elige esa credencial en el webhook y en cada nodo HTTP.
+   - En el nodo **Configuración** de cada flujo, escribe la dirección que asignó Render.
    - Activa los flujos. La dirección de producción del webhook es el valor de `N8N_URL`.
+
+### Flujos 4 a 6
+
+- **4, aviso de fallas.** Crea la credencial de Telegram y escribe tu Chat ID. En cada uno de los demás flujos, abre **⋯ > Settings > Error workflow** y elige este. Solo se dispara con ejecuciones automáticas, no con las manuales.
+- **5, informe semanal.** Crea una hoja de Google con los encabezados `fecha, ordenesActivas, ordenesConAlerta, incidenciasAbiertas, recomendacionesPendientes, criticas, altas`. Escribe su ID y el destinatario, y conecta Google Sheets y Gmail.
+- **6, reportes de campo.**
+  1. En **Authentication > Users**, crea una cuenta para los reportes y **no la actives**.
+  2. Copia su ID en la variable `USUARIO_REPORTES_ID` de Render.
+  3. En el flujo, escribe en **Restrict to Chat IDs** los remitentes autorizados. No lo dejes vacío.
+  - Los reportes aparecen en **Capturar** durante 7 días y nunca crean una incidencia solos.
 
 En el plan gratuito de Render el servicio se duerme cuando no recibe visitas y la primera petición tarda. Abre la aplicación un minuto antes de una demostración.
 
