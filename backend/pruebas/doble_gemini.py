@@ -12,8 +12,8 @@ from typing import Any
 
 VISION = {
     "tipo_documento": "comprobante_pago", "es_legible": True,
-    "texto_extraido": "COMPROBANTE Orden TZ-1026 Total Q 358.75 Ref DEMO-PAG-9999",
-    "codigos_orden_visibles": ["TZ-1026"], "monto_visible": "358.75", "moneda_visible": "GTQ",
+    "texto_extraido": "COMPROBANTE Orden TZ-1026 Total C$ 1,358.75 Ref DEMO-PAG-9999",
+    "codigos_orden_visibles": ["TZ-1026"], "monto_visible": "1358.75", "moneda_visible": "NIO",
     "fecha_visible": None, "referencia_visible": "DEMO-PAG-9999", "comercio_visible": None,
     "descripcion_visual": "Comprobante impreso sobre una mesa.", "confianza": 0.93,
 }

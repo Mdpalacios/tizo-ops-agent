@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { TarjetaIncidencia } from "@/components/incidencias/TarjetaIncidencia";
 import { Contenido } from "@/components/interfaz/Contenido";
-import { Encabezado, SinResultados, clasesControl } from "@/components/interfaz/Elementos";
+import { Encabezado, Fichas, SinResultados } from "@/components/interfaz/Elementos";
 import { useConsulta } from "@/lib/servicios/consultas";
 import { etiquetasPrioridad } from "@/lib/utilidades/etiquetas";
 import type { Incidencia } from "@/types/gestion";
@@ -15,6 +15,9 @@ const filtrosEstado: Record<string, string> = {
   descartadas: "estado=descartada",
 };
 
+const opcionesEstado = { abiertas: "Abiertas", resueltas: "Resueltas", descartadas: "Descartadas" };
+const opcionesPrioridad = { "": "Toda prioridad", ...etiquetasPrioridad };
+
 /** Incidencias, de la más urgente a la menos urgente. */
 export default function PaginaIncidencias() {
   const [estado, setEstado] = useState("abiertas");
@@ -23,26 +26,17 @@ export default function PaginaIncidencias() {
   const consulta = useConsulta<Incidencia[]>(ruta, 60);
   return (
     <>
-      <Encabezado titulo="Incidencias" detalle="Ordenadas por prioridad y antigüedad." />
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-md">
-        <select aria-label="Estado" value={estado} onChange={(e) => setEstado(e.target.value)} className={clasesControl}>
-          <option value="abiertas">Abiertas</option>
-          <option value="resueltas">Resueltas</option>
-          <option value="descartadas">Descartadas</option>
-        </select>
-        <select aria-label="Prioridad" value={prioridad} onChange={(e) => setPrioridad(e.target.value)} className={clasesControl}>
-          <option value="">Toda prioridad</option>
-          {Object.entries(etiquetasPrioridad).map(([valor, texto]) => (
-            <option key={valor} value={valor}>
-              {texto}
-            </option>
-          ))}
-        </select>
+      <Encabezado titulo="Incidencias" detalle="De la más a la menos urgente." />
+      <div className="mb-5 space-y-2">
+        <Fichas nombre="Estado" opciones={opcionesEstado} valor={estado} alCambiar={setEstado} />
+        <Fichas nombre="Prioridad" opciones={opcionesPrioridad} valor={prioridad} alCambiar={setPrioridad} />
       </div>
       <Contenido consulta={consulta}>
         {(incidencias) =>
           incidencias.length === 0 ? (
-            <SinResultados>No hay incidencias con estos filtros.</SinResultados>
+            <SinResultados icono="listo" titulo={estado === "abiertas" && !prioridad ? "No hay incidencias abiertas" : "No hay incidencias aquí"}>
+              Se crean al capturar un caso o cuando una orden se sale de lo normal.
+            </SinResultados>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {incidencias.map((incidencia) => (

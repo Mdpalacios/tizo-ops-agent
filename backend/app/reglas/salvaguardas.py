@@ -65,7 +65,7 @@ def aplicar_salvaguardas(
     prioridad = _prioridad_con_piso(respuesta, orden)
     if prioridad != respuesta.nivel_prioridad:
         avisos.append(
-            f"La IA propuso prioridad {respuesta.nivel_prioridad}; las reglas de operación exigen {prioridad}."
+            f"El análisis propuso prioridad {respuesta.nivel_prioridad}; las reglas de operación exigen {prioridad}."
         )
 
     citados = set(respuesta.hechos_citados)

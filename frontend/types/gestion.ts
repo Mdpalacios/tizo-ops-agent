@@ -9,7 +9,7 @@ export interface Perfil {
   rol: "analista" | "consulta";
 }
 
-/** Lectura de la fotografía. Conserva los nombres del contrato con la IA. */
+/** Lectura de la fotografía. Conserva los nombres del contrato de lectura. */
 export interface DatosFotografia {
   tipo_documento: string;
   es_legible: boolean;

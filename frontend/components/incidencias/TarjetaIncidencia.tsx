@@ -7,7 +7,7 @@ import type { Incidencia } from "@/types/gestion";
 /** Resumen de una incidencia dentro de una lista. */
 export function TarjetaIncidencia({ incidencia }: { incidencia: Incidencia }) {
   return (
-    <Link href={`/incidencias/${incidencia.id}`} className="block rounded-2xl border border-borde bg-superficie p-4 hover:border-marca">
+    <Link href={`/incidencias/${incidencia.id}`} className="block rounded-3xl bg-superficie p-5 ring-tinta hover:ring-1">
       <span className="flex items-start justify-between gap-3">
         <span>
           <span className="block font-semibold">{etiquetasTipo[incidencia.tipoIncidencia]}</span>

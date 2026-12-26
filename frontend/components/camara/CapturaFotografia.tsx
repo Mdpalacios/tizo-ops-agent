@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Boton, clasesBoton } from "@/components/interfaz/Boton";
+import { Boton } from "@/components/interfaz/Boton";
+import { Icono } from "@/components/interfaz/Icono";
 import { reducirFotografia } from "@/lib/utilidades/imagen";
 
 interface Propiedades {
@@ -32,7 +33,7 @@ export function CapturaFotografia({ fotografia, alCambiar }: Propiedades) {
       <div className="space-y-3">
         {/* La imagen es local y temporal: next/image no aporta nada aquí. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={vistaPrevia} alt="Fotografía que vas a enviar" className="max-h-80 w-full rounded-xl bg-fondo object-contain" />
+        <img src={vistaPrevia} alt="Fotografía que vas a enviar" className="max-h-80 w-full rounded-3xl bg-superficie object-contain" />
         <Boton variante="secundario" onClick={() => alCambiar(null)} className="w-full">
           Quitar fotografía
         </Boton>
@@ -41,13 +42,14 @@ export function CapturaFotografia({ fotografia, alCambiar }: Propiedades) {
   }
 
   const opciones = [
-    { texto: preparando ? "Preparando…" : "Tomar fotografía", conCamara: true, variante: "principal" as const },
-    { texto: "Elegir del dispositivo", conCamara: false, variante: "secundario" as const },
+    { texto: preparando ? "Preparando…" : "Tomar foto", icono: "camara" as const, conCamara: true, color: "bg-tinta text-white" },
+    { texto: "Elegir una foto", icono: "imagen" as const, conCamara: false, color: "bg-superficie" },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {opciones.map(({ texto, conCamara, variante }) => (
-        <label key={texto} className={`${clasesBoton(variante)} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-marca`}>
+    <div className="grid grid-cols-2 gap-3">
+      {opciones.map(({ texto, icono, conCamara, color }) => (
+        <label key={texto} className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl font-semibold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-marca ${color}`}>
+          <Icono nombre={icono} className={`size-9 ${conCamara ? "text-turquesa" : ""}`} />
           {texto}
           <input
             type="file"

@@ -23,7 +23,7 @@ function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
     if (!evidencia.enlaceTemporal) return <p className="text-tinta-suave">El archivo se eliminó al vencer su plazo de retención.</p>;
     // El enlace firmado vence en minutos, así que no conviene optimizarlo ni guardarlo.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={evidencia.enlaceTemporal} alt="Fotografía de evidencia" className="max-h-96 w-full rounded-xl bg-fondo object-contain" />;
+    return <img src={evidencia.enlaceTemporal} alt="Fotografía de evidencia" className="max-h-96 w-full rounded-2xl bg-fondo object-contain" />;
   };
   return (
     <Bloque titulo="Evidencias">
@@ -32,7 +32,7 @@ function Evidencias({ incidencia }: { incidencia: DetalleIncidencia }) {
           <div key={evidencia.tipoArchivo}>{mostrar(evidencia)}</div>
         ))}
         {incidencia.captura.descripcionOperador && (
-          <blockquote className="border-l-3 border-marca pl-3">{incidencia.captura.descripcionOperador}</blockquote>
+          <blockquote className="rounded-2xl bg-fondo px-4 py-3">{incidencia.captura.descripcionOperador}</blockquote>
         )}
       </div>
     </Bloque>
@@ -59,11 +59,11 @@ function SolicitudAnalisis({ idIncidencia }: { idIncidencia: string }) {
   }
 
   return (
-    <Bloque titulo="Sin analizar">
-      <p className="mb-4">Las reglas detectaron este problema. Pide a la IA que lo explique y recomiende una acción.</p>
+    <Bloque titulo="Siguiente paso">
+      <p className="mb-4">Compara los registros de la orden para entender qué pasó y qué conviene hacer.</p>
       {mensajeError && <div className="mb-3"><Aviso tono="error">{mensajeError}</Aviso></div>}
       <Boton ocupado={ocupado} onClick={analizar}>
-        {ocupado ? "Analizando…" : "Analizar con IA"}
+        {ocupado ? "Analizando…" : "Analizar incidencia"}
       </Boton>
     </Bloque>
   );
@@ -81,8 +81,12 @@ export default function PaginaIncidencia() {
         const esAnalista = perfil?.rol === "analista";
         return (
           <>
-            <Encabezado titulo={etiquetasTipo[incidencia.tipoIncidencia]} detalle={incidencia.descripcion} />
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Encabezado
+              volver={{ ruta: "/incidencias", texto: "Incidencias" }}
+              titulo={etiquetasTipo[incidencia.tipoIncidencia]}
+              detalle={incidencia.descripcion}
+            />
+            <div className="mb-5 flex flex-wrap items-center gap-2">
               <EtiquetaPrioridad nivel={incidencia.nivelPrioridad} />
               <EtiquetaEstado valor={incidencia.estadoIncidencia} />
               {incidencia.codigoOrden && (
@@ -94,32 +98,36 @@ export default function PaginaIncidencia() {
                 {etiquetar(incidencia.origenDeteccion)}, {formatearFecha(incidencia.creadaEn)}
               </span>
             </div>
-            <div className="space-y-4">
-              {incidencia.notaResolucion && (
-                <Aviso tono="exito">
-                  {etiquetar(incidencia.estadoIncidencia)}: {incidencia.notaResolucion}
-                </Aviso>
-              )}
-              {incidencia.recomendaciones.map((recomendacion) => (
-                <Bloque key={recomendacion.id} titulo="Acción recomendada">
-                  <DecisionRecomendacion recomendacion={recomendacion} />
+            <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+              <div className="space-y-4">
+                {incidencia.notaResolucion && (
+                  <Aviso tono="exito">
+                    {etiquetar(incidencia.estadoIncidencia)}: {incidencia.notaResolucion}
+                  </Aviso>
+                )}
+                {incidencia.recomendaciones.map((recomendacion) => (
+                  <Bloque key={recomendacion.id} titulo="Acción recomendada">
+                    <DecisionRecomendacion recomendacion={recomendacion} />
+                  </Bloque>
+                ))}
+                {incidencia.recomendaciones.length === 0 && abierta && esAnalista && <SolicitudAnalisis idIncidencia={incidencia.id} />}
+                {incidencia.analisis[0] && (
+                  <Bloque titulo="Análisis">
+                    <VistaAnalisis analisis={incidencia.analisis[0]} />
+                  </Bloque>
+                )}
+              </div>
+              <div className="space-y-4">
+                {abierta && esAnalista && (
+                  <Bloque titulo="Cerrar o ajustar">
+                    <SeguimientoIncidencia incidencia={incidencia} />
+                  </Bloque>
+                )}
+                <Evidencias incidencia={incidencia} />
+                <Bloque titulo="Historial">
+                  <BitacoraAcciones acciones={incidencia.acciones} />
                 </Bloque>
-              ))}
-              {incidencia.recomendaciones.length === 0 && abierta && esAnalista && <SolicitudAnalisis idIncidencia={incidencia.id} />}
-              {incidencia.analisis[0] && (
-                <Bloque titulo="Análisis de la IA">
-                  <VistaAnalisis analisis={incidencia.analisis[0]} />
-                </Bloque>
-              )}
-              <Evidencias incidencia={incidencia} />
-              {abierta && esAnalista && (
-                <Bloque titulo="Seguimiento">
-                  <SeguimientoIncidencia incidencia={incidencia} />
-                </Bloque>
-              )}
-              <Bloque titulo="Bitácora">
-                <BitacoraAcciones acciones={incidencia.acciones} />
-              </Bloque>
+              </div>
             </div>
           </>
         );

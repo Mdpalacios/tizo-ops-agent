@@ -72,7 +72,7 @@ const etiquetasGenerales: Record<string, string> = {
   pantalla_operativa: "Pantalla operativa",
   otro: "Otro",
   // Bitácora
-  analisis_generado: "Análisis de IA generado",
+  analisis_generado: "Análisis generado",
   incidencia_registrada: "Incidencia registrada",
   incidencia_detectada: "Incidencia detectada por las reglas",
   incidencia_actualizada: "Incidencia actualizada",
@@ -80,7 +80,7 @@ const etiquetasGenerales: Record<string, string> = {
   recomendacion_rechazada: "Recomendación rechazada",
   aviso_nueva_incidencia: "Aviso de nueva incidencia",
   aviso_recordatorio: "Recordatorio de seguimiento",
-  aviso_n8n_fallido: "No se pudo avisar a n8n",
+  aviso_n8n_fallido: "No se pudo enviar el aviso",
   resumen_generado: "Resumen operativo generado",
 };
 

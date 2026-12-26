@@ -144,7 +144,7 @@ def test_leer_monto(texto, esperado):
 
 
 def test_comparar_fotografia_encuentra_diferencias():
-    diferencias = comparar_fotografia(RespuestaVision(**VISION), crear_orden())
+    diferencias = comparar_fotografia(RespuestaVision(**{**VISION, "moneda_visible": "USD"}), crear_orden())
     assert len(diferencias) == 3  # monto, moneda y referencia
 
 

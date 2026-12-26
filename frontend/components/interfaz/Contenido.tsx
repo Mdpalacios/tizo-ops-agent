@@ -5,8 +5,8 @@ import { leerMensajeError } from "@/lib/servicios/api";
 import { Boton } from "./Boton";
 import { Aviso } from "./Elementos";
 
-/** Indicador de carga. Si tarda, explica por qué. */
-export function Cargando({ texto = "Cargando…" }: { texto?: string }) {
+/** Silueta del contenido mientras carga. Si tarda, explica por qué. */
+export function Cargando() {
   const [tarda, setTarda] = useState(false);
   useEffect(() => {
     // El servidor gratuito de Render se apaga sin uso y tarda en despertar.
@@ -14,9 +14,16 @@ export function Cargando({ texto = "Cargando…" }: { texto?: string }) {
     return () => clearTimeout(temporizador);
   }, []);
   return (
-    <div role="status" className="flex flex-col items-center gap-3 py-14 text-center text-tinta-suave">
-      <span aria-hidden className="size-7 animate-spin rounded-full border-3 border-marca border-t-transparent" />
-      <p>{tarda ? "El servidor se está iniciando. Puede tardar cerca de un minuto." : texto}</p>
+    <div role="status">
+      <p className={tarda ? "mb-4 text-tinta-suave" : "sr-only"}>
+        {tarda ? "El servidor se está iniciando. Puede tardar cerca de un minuto." : "Cargando…"}
+      </p>
+      <div aria-hidden className="animate-pulse space-y-4">
+        <div className="h-9 w-48 rounded-full bg-borde" />
+        <div className="h-36 rounded-3xl bg-borde/70" />
+        <div className="h-24 rounded-3xl bg-borde/70" />
+        <div className="h-24 rounded-3xl bg-borde/70" />
+      </div>
     </div>
   );
 }
