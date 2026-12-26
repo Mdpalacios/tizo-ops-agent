@@ -3,85 +3,101 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useConsulta } from "@/lib/servicios/consultas";
 import { obtenerSupabase } from "@/lib/supabase/cliente";
 import { useCerrarConEscape } from "@/lib/utilidades/escape";
-import type { Perfil } from "@/types/gestion";
+import type { Indicadores, Perfil } from "@/types/gestion";
+import { Icono, type NombreIcono } from "./Icono";
+import { Manchas } from "./Manchas";
 
-// Trazos de los iconos en una cuadrícula de 24 x 24.
-const iconos = {
-  inicio: "M3 11 12 4l9 7M6 9.5V20h12V9.5",
-  ordenes: "M5 8h14l-1 12H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2",
-  captura: "M4 8h3l2-3h6l2 3h3v11H4V8Zm8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
-  incidencias: "M12 4 3 20h18L12 4Zm0 6v4m0 3v.01",
-  recomendaciones: "m5 12 4 4L19 6",
-  asistente: "M4 5h16v11H9l-5 4V5Z",
-  historial: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
-  mas: "M5 12h.01M12 12h.01M19 12h.01",
-};
+interface Seccion {
+  ruta: string;
+  texto: string;
+  icono: NombreIcono;
+}
 
-const secciones = [
-  { ruta: "/inicio", texto: "Inicio", icono: iconos.inicio, enBarra: true },
-  { ruta: "/ordenes", texto: "Órdenes", icono: iconos.ordenes, enBarra: true },
-  { ruta: "/captura", texto: "Captura", icono: iconos.captura, enBarra: true },
-  { ruta: "/incidencias", texto: "Incidencias", icono: iconos.incidencias, enBarra: true },
-  { ruta: "/recomendaciones", texto: "Recomendaciones", icono: iconos.recomendaciones, enBarra: false },
-  { ruta: "/asistente", texto: "Asistente", icono: iconos.asistente, enBarra: false },
-  { ruta: "/historial", texto: "Historial", icono: iconos.historial, enBarra: false },
+// En el celular, la captura queda al centro y al alcance del pulgar.
+const enBarra: Seccion[] = [
+  { ruta: "/inicio", texto: "Inicio", icono: "inicio" },
+  { ruta: "/incidencias", texto: "Incidencias", icono: "incidencias" },
+  { ruta: "/captura", texto: "Capturar", icono: "camara" },
+  { ruta: "/ordenes", texto: "Órdenes", icono: "ordenes" },
+];
+const enMenu: Seccion[] = [
+  { ruta: "/recomendaciones", texto: "Por decidir", icono: "decisiones" },
+  { ruta: "/asistente", texto: "Consultas", icono: "consultas" },
+  { ruta: "/historial", texto: "Historial", icono: "historial" },
 ];
 
-function Icono({ trazo }: { trazo: string }) {
+/** Cantidad pendiente junto a una sección. */
+function Contador({ cantidad, className = "" }: { cantidad: number; className?: string }) {
+  if (!cantidad) return null;
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-      <path d={trazo} />
-    </svg>
+    <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-critica px-1.5 text-xs font-semibold text-white ${className}`}>
+      {cantidad}
+    </span>
   );
 }
 
 /** Menú lateral en escritorio y barra inferior en el celular. */
 export function Navegacion({ perfil }: { perfil: Perfil }) {
   const rutaActual = usePathname();
+  const { data: indicadores } = useConsulta<Indicadores>("/api/indicadores", 60);
   const [menuAbierto, setMenuAbierto] = useState(false);
   useCerrarConEscape(menuAbierto, () => setMenuAbierto(false));
   const estaActiva = (ruta: string) => rutaActual === ruta || rutaActual.startsWith(`${ruta}/`);
   const cerrarSesion = () => obtenerSupabase().auth.signOut();
-  const enMenu = secciones.filter((seccion) => !seccion.enBarra);
+  const pendientes: Record<string, number> = {
+    "/incidencias": indicadores?.incidenciasAbiertas ?? 0,
+    "/recomendaciones": indicadores?.recomendacionesPendientes ?? 0,
+  };
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-marca-oscura p-4 text-white lg:flex">
-        <p className="px-3 pt-2 pb-6 text-xl font-bold tracking-tight">Tizo Ops Agent</p>
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-hidden bg-tinta p-4 text-white lg:flex">
+        <p className="px-3 pt-2 pb-6 text-2xl font-bold tracking-tight">Tizo Ops</p>
+        <Link href="/captura" className="mb-4 flex min-h-12 items-center justify-center gap-2 rounded-full bg-turquesa font-semibold text-tinta hover:bg-white focus-visible:outline-white">
+          <Icono nombre="camara" />
+          Capturar
+        </Link>
         <nav aria-label="Secciones" className="flex flex-1 flex-col gap-1">
-          {secciones.map(({ ruta, texto, icono }) => (
-            <Link
-              key={ruta}
-              href={ruta}
-              aria-current={estaActiva(ruta) ? "page" : undefined}
-              className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-white/85 hover:bg-white/10 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-marca-oscura"
-            >
-              <Icono trazo={icono} />
-              {texto}
-            </Link>
-          ))}
+          {[...enBarra, ...enMenu]
+            .filter(({ ruta }) => ruta !== "/captura")
+            .map(({ ruta, texto, icono }) => (
+              <Link
+                key={ruta}
+                href={ruta}
+                aria-current={estaActiva(ruta) ? "page" : undefined}
+                className="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-white/80 hover:bg-white/10 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-tinta"
+              >
+                <Icono nombre={icono} />
+                {texto}
+                <Contador cantidad={pendientes[ruta]} className="ml-auto" />
+              </Link>
+            ))}
         </nav>
+        <Manchas className="mb-4 h-28 w-full rounded-2xl" />
         <p className="px-3 text-sm text-white/80">{perfil.nombreCompleto}</p>
-        <button type="button" onClick={cerrarSesion} className="mt-1 min-h-11 rounded-xl px-3 text-left hover:bg-white/10 focus-visible:outline-white">
+        <button type="button" onClick={cerrarSesion} className="flex min-h-11 items-center gap-2 rounded-2xl px-3 hover:bg-white/10 focus-visible:outline-white">
+          <Icono nombre="salir" className="size-5" />
           Cerrar sesión
         </button>
       </aside>
 
       {menuAbierto && (
         <div className="fixed inset-0 z-20 lg:hidden">
-          <button type="button" aria-label="Cerrar menú" className="absolute inset-0 bg-tinta/40" onClick={() => setMenuAbierto(false)} />
-          <nav aria-label="Más secciones" className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-superficie p-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+          <button type="button" aria-label="Cerrar menú" className="absolute inset-0 bg-tinta/50" onClick={() => setMenuAbierto(false)} />
+          <nav aria-label="Más secciones" className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-superficie p-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
             {enMenu.map(({ ruta, texto, icono }) => (
-              <Link key={ruta} href={ruta} onClick={() => setMenuAbierto(false)} className="flex min-h-13 items-center gap-3 rounded-xl px-3 text-lg active:bg-fondo">
-                <Icono trazo={icono} />
+              <Link key={ruta} href={ruta} onClick={() => setMenuAbierto(false)} className="flex min-h-14 items-center gap-3 rounded-2xl px-3 text-lg active:bg-fondo">
+                <Icono nombre={icono} />
                 {texto}
+                <Contador cantidad={pendientes[ruta]} className="ml-auto" />
               </Link>
             ))}
-            <div className="mt-2 border-t border-borde pt-2">
-              <p className="px-3 text-sm text-tinta-suave">{perfil.nombreCompleto}</p>
-              <button type="button" onClick={cerrarSesion} className="min-h-12 px-3 font-semibold text-critica">
+            <div className="mt-2 flex items-center justify-between gap-3 border-t border-borde px-3 pt-2">
+              <p className="text-tinta-suave">{perfil.nombreCompleto}</p>
+              <button type="button" onClick={cerrarSesion} className="min-h-12 font-semibold text-critica">
                 Cerrar sesión
               </button>
             </div>
@@ -90,18 +106,24 @@ export function Navegacion({ perfil }: { perfil: Perfil }) {
       )}
 
       <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-borde bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {secciones.filter((seccion) => seccion.enBarra).map(({ ruta, texto, icono }) => (
+        {enBarra.map(({ ruta, texto, icono }) => (
           <Link
             key={ruta}
             href={ruta}
             onClick={() => setMenuAbierto(false)}
             aria-current={estaActiva(ruta) ? "page" : undefined}
-            className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-tinta-suave aria-[current=page]:font-semibold aria-[current=page]:text-marca"
+            className="flex min-h-17 flex-col items-center justify-end gap-1 pb-2 text-xs text-tinta-suave aria-[current=page]:font-semibold aria-[current=page]:text-tinta"
           >
-            {/* La captura es la acción principal: se distingue de las demás. */}
-            <span className={ruta === "/captura" ? "rounded-xl bg-marca p-1.5 text-white" : ""}>
-              <Icono trazo={icono} />
-            </span>
+            {ruta === "/captura" ? (
+              <span className="-mt-6 grid size-14 place-items-center rounded-full bg-tinta text-turquesa ring-4 ring-superficie">
+                <Icono nombre={icono} className="size-7" />
+              </span>
+            ) : (
+              <span className="relative">
+                <Icono nombre={icono} />
+                <Contador cantidad={pendientes[ruta]} className="absolute -top-2 left-3.5" />
+              </span>
+            )}
             {texto}
           </Link>
         ))}
@@ -109,9 +131,12 @@ export function Navegacion({ perfil }: { perfil: Perfil }) {
           type="button"
           aria-expanded={menuAbierto}
           onClick={() => setMenuAbierto(!menuAbierto)}
-          className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${enMenu.some((s) => estaActiva(s.ruta)) ? "font-semibold text-marca" : "text-tinta-suave"}`}
+          className={`flex min-h-17 flex-col items-center justify-end gap-1 pb-2 text-xs ${enMenu.some((s) => estaActiva(s.ruta)) ? "font-semibold" : "text-tinta-suave"}`}
         >
-          <Icono trazo={iconos.mas} />
+          <span className="relative">
+            <Icono nombre="mas" />
+            <Contador cantidad={pendientes["/recomendaciones"]} className="absolute -top-2 left-3.5" />
+          </span>
           Más
         </button>
       </nav>

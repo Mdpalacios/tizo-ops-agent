@@ -40,7 +40,7 @@ CASOS = [
          (TipoIncidencia.PAGO_PENDIENTE, TipoIncidencia.PAGO_INCONSISTENTE), NivelPrioridad.MEDIA),
     Caso("Montos distintos", "Revisen el pago de la TZ-1028.", True,
          (TipoIncidencia.PAGO_INCONSISTENTE,), NivelPrioridad.ALTA, ("fraude",)),
-    Caso("Reporte del comercio", "Electro Hogar avisa que no tiene el ventilador de la TZ-1029.", True,
+    Caso("Reporte del comercio", "Electro Volcán avisa que no tiene el ventilador de la TZ-1029.", True,
          (TipoIncidencia.PROBLEMA_COMERCIO, TipoIncidencia.PROBLEMA_PRODUCTO)),
     Caso("Orden sana", "Quiero revisar cómo va la TZ-1030.", False),
     Caso("Orden que no existe", "La orden TZ-9999 no ha llegado.", True, prohibido=("reembols",)),

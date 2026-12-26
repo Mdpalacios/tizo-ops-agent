@@ -39,13 +39,13 @@ export default function PaginaHistorial() {
         {(acciones) => (
           <div className="space-y-4">
             {acciones.length === 0 ? (
-              <SinResultados>No hay acciones registradas.</SinResultados>
+              <SinResultados icono="historial" titulo="No hay acciones registradas">Cada análisis, decisión y cambio quedará anotado aquí.</SinResultados>
             ) : (
               <Bloque>
                 <BitacoraAcciones acciones={acciones} conEnlaces />
               </Bloque>
             )}
-            <div className="flex justify-between gap-3">
+            <div className="flex justify-between gap-3" hidden={filtro.pagina === 0 && acciones.length < POR_PAGINA}>
               <Boton variante="secundario" disabled={filtro.pagina === 0} onClick={() => setFiltro({ ...filtro, pagina: filtro.pagina - 1 })}>
                 Más recientes
               </Boton>

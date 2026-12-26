@@ -7,12 +7,16 @@ import { ConfirmacionIncidencia } from "@/components/incidencias/ConfirmacionInc
 import { RegistroManual } from "@/components/incidencias/RegistroManual";
 import { RevisionCaptura } from "@/components/incidencias/RevisionCaptura";
 import { Boton, clasesBoton } from "@/components/interfaz/Boton";
-import { Aviso, Bloque, Campo, Encabezado, clasesControl } from "@/components/interfaz/Elementos";
+import { Aviso, Bloque, Campo, Encabezado, Ficha, Pasos, clasesControl } from "@/components/interfaz/Elementos";
 import { leerMensajeError } from "@/lib/servicios/api";
 import { enviarCaptura } from "@/lib/servicios/capturas";
 import { usePerfil } from "@/lib/servicios/consultas";
 import { useBorrador } from "@/lib/utilidades/borrador";
 import type { Analisis, Captura } from "@/types/gestion";
+
+const pasos = ["Capturar", "Revisar", "Confirmar"];
+// Atajos para empezar a escribir con una sola mano.
+const problemasFrecuentes = ["Sin repartidor", "Pago pendiente", "Va con retraso", "Llegó dañado"];
 
 /** Recorrido de captura: capturar, revisar lo leído y confirmar el análisis. */
 export default function PaginaCaptura() {
@@ -50,7 +54,7 @@ export default function PaginaCaptura() {
   if (perfil?.rol === "consulta") {
     return (
       <>
-        <Encabezado titulo="Captura inteligente" />
+        <Encabezado titulo="Capturar un caso" />
         <Aviso tono="atencion">Tu cuenta es de solo lectura. Pide el rol de analista para registrar capturas.</Aviso>
       </>
     );
@@ -75,8 +79,9 @@ export default function PaginaCaptura() {
   if (captura) {
     return (
       <>
+        <Pasos pasos={pasos} actual={analisis ? 2 : 1} />
         <Encabezado
-          titulo={analisis ? "Revisa el análisis" : "Revisa lo que leyó la IA"}
+          titulo={analisis ? "Confirma la incidencia" : "Revisa los datos"}
           detalle={analisis ? "Todavía no se ha registrado nada." : "Corrige lo que haga falta antes de analizar."}
           accion={
             <Boton variante="texto" onClick={reiniciar}>
@@ -94,18 +99,26 @@ export default function PaginaCaptura() {
   }
 
   return (
-    <>
-      <Encabezado titulo="Captura inteligente" detalle="Toma una fotografía, describe lo que sucede o usa ambas." />
+    <div className="mx-auto max-w-2xl">
+      <Pasos pasos={pasos} actual={0} />
+      <Encabezado titulo="Capturar un caso" detalle="Con una foto, un texto o ambos." />
       <div className="space-y-4">
-        <Bloque titulo="Fotografía">
-          <CapturaFotografia fotografia={fotografia} alCambiar={setFotografia} />
-        </Bloque>
-        <Bloque titulo="Caso">
+        <CapturaFotografia fotografia={fotografia} alCambiar={setFotografia} />
+        <Bloque>
           <div className="space-y-4">
-            <Campo etiqueta="Qué sucede">
-              <textarea rows={4} maxLength={2000} value={descripcionOperador} onChange={(e) => setDescripcionOperador(e.target.value)} placeholder="La orden TZ-1024 está lista y nadie la ha recogido." className={clasesControl} />
+            <Campo etiqueta="¿Qué sucede?">
+              <textarea rows={3} maxLength={2000} value={descripcionOperador} onChange={(e) => setDescripcionOperador(e.target.value)} placeholder="La orden TZ-1024 está lista y nadie la ha recogido." className={clasesControl} />
             </Campo>
-            <Campo etiqueta="Código de orden (opcional)" ayuda="Si lo escribes arriba o se ve en la fotografía, se detecta solo.">
+            {!descripcionOperador && (
+              <div role="group" aria-label="Problemas frecuentes" className="flex flex-wrap gap-2">
+                {problemasFrecuentes.map((problema) => (
+                  <Ficha key={problema} activa={false} alPulsar={() => setDescripcionOperador(`${problema}. `)}>
+                    {problema}
+                  </Ficha>
+                ))}
+              </div>
+            )}
+            <Campo etiqueta="Código de orden (opcional)" ayuda="Si aparece en la foto o en el texto, se detecta solo.">
               <input value={codigoOrden} onChange={(e) => setCodigoOrden(e.target.value)} maxLength={20} placeholder="TZ-1024" autoCapitalize="characters" autoComplete="off" className={clasesControl} />
             </Campo>
           </div>
@@ -116,6 +129,6 @@ export default function PaginaCaptura() {
         </Boton>
         <RegistroManual codigoInicial={codigoOrden} descripcionInicial={descripcionOperador} />
       </div>
-    </>
+    </div>
   );
 }

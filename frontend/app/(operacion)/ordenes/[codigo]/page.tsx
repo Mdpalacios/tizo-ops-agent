@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { ConfirmacionIncidencia } from "@/components/incidencias/ConfirmacionIncidencia";
 import { Boton } from "@/components/interfaz/Boton";
 import { Contenido } from "@/components/interfaz/Contenido";
-import { Aviso, Bloque, Encabezado, EtiquetaEstado, EtiquetaPrioridad } from "@/components/interfaz/Elementos";
+import { Aviso, Bloque, Encabezado, EtiquetaPrioridad, Pasos } from "@/components/interfaz/Elementos";
 import { enviar, leerMensajeError } from "@/lib/servicios/api";
 import { useConsulta, usePerfil } from "@/lib/servicios/consultas";
 import { etiquetar } from "@/lib/utilidades/etiquetas";
@@ -90,6 +90,15 @@ function DetalleOrden({ orden }: { orden: Orden }) {
   );
 }
 
+const etapas = ["creada", "en_preparacion", "lista", "en_camino", "completada"];
+const nombresEtapas = ["Creada", "Prepara", "Lista", "En ruta", "Entregada"];
+
+/** En qué punto va la orden. Una orden cancelada no tiene avance. */
+function AvanceOrden({ estado }: { estado: string }) {
+  const actual = etapas.indexOf(estado);
+  return actual < 0 ? <Aviso tono="atencion">Estado: {etiquetar(estado)}</Aviso> : <Pasos pasos={nombresEtapas} actual={actual} />;
+}
+
 /** Detalle de una orden, con la opción de pedir un análisis. */
 export default function PaginaOrden() {
   const { codigo } = useParams<{ codigo: string }>();
@@ -116,21 +125,23 @@ export default function PaginaOrden() {
       {(orden) => (
         <>
           <Encabezado
+            volver={{ ruta: "/ordenes", texto: "Órdenes" }}
             titulo={orden.codigoOrden}
-            detalle={<EtiquetaEstado valor={orden.estadoOrden} />}
+            detalle={`${orden.comercio.nombreComercio} · ${formatearMonto(orden.montoTotal, orden.moneda)}`}
             accion={
               perfil?.rol === "analista" &&
               !analisis && (
                 <Boton ocupado={ocupado} onClick={analizar}>
-                  {ocupado ? "Analizando…" : "Analizar con IA"}
+                  {ocupado ? "Analizando…" : "Analizar orden"}
                 </Boton>
               )
             }
           />
           <div className="space-y-4">
+            <AvanceOrden estado={orden.estadoOrden} />
             {mensajeError && <Aviso tono="error">{mensajeError}</Aviso>}
             {orden.alertas.map((alerta) => (
-              <div key={alerta.tipoIncidencia} className="flex items-start gap-3 rounded-2xl border border-borde bg-superficie p-4">
+              <div key={alerta.tipoIncidencia} className="flex items-start gap-3 rounded-3xl bg-superficie p-5">
                 <EtiquetaPrioridad nivel={alerta.nivelPrioridad} />
                 <p>{alerta.descripcion}</p>
               </div>

@@ -49,7 +49,7 @@ export function ConfirmacionIncidencia({ analisis }: { analisis: Analisis }) {
       <Bloque titulo={`Análisis · ${resultado.codigoOrden ?? "sin orden identificada"}`}>
         {!resultado.hayIncidencia && (
           <div className="mb-4">
-            <Aviso tono="exito">La IA no encontró un problema. Regístralo solo si tú ves uno.</Aviso>
+            <Aviso tono="exito">No se encontró un problema. Regístralo solo si tú ves uno.</Aviso>
           </div>
         )}
         <VistaAnalisis analisis={analisis} />

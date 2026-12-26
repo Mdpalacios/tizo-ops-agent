@@ -3,9 +3,9 @@ import type { ButtonHTMLAttributes } from "react";
 type Variante = "principal" | "secundario" | "peligro" | "texto";
 
 const estilos: Record<Variante, string> = {
-  principal: "px-5 bg-marca text-white hover:bg-marca-oscura",
-  secundario: "px-5 border border-borde bg-superficie text-tinta hover:bg-fondo",
-  peligro: "px-5 border border-critica bg-superficie text-critica hover:bg-critica-clara",
+  principal: "px-6 bg-tinta text-white hover:bg-tinta/85",
+  secundario: "px-6 border border-borde bg-superficie text-tinta hover:border-tinta",
+  peligro: "px-6 bg-critica text-white hover:bg-critica/90",
   texto: "text-marca underline-offset-4 hover:underline",
 };
 
@@ -16,7 +16,7 @@ interface Propiedades extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 /** Clases de botón, para aplicarlas también a enlaces. */
 export function clasesBoton(variante: Variante = "principal"): string {
-  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${estilos[variante]}`;
+  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-full text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${estilos[variante]}`;
 }
 
 /** Botón de al menos 48 px de alto, cómodo para el pulgar. */

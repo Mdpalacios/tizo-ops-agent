@@ -1,6 +1,6 @@
 // Service worker: permite instalar la aplicación y avisa cuando no hay red.
 // No guarda datos operativos: órdenes e incidencias siempre se piden al servidor.
-const CACHE = "tizo-ops-v1";
+const CACHE = "tizo-ops-v2";
 const PAGINA_SIN_CONEXION = "/sin-conexion.html";
 
 self.addEventListener("install", (evento) => {

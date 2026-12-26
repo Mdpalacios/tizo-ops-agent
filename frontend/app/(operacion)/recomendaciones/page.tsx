@@ -5,10 +5,12 @@ import { useState } from "react";
 import { DecisionRecomendacion } from "@/components/incidencias/DecisionRecomendacion";
 import { Contenido } from "@/components/interfaz/Contenido";
 import { VerMas } from "@/components/interfaz/VerMas";
-import { Bloque, Encabezado, SinResultados, clasesControl } from "@/components/interfaz/Elementos";
+import { Bloque, Encabezado, Fichas, SinResultados } from "@/components/interfaz/Elementos";
 import { useConsulta } from "@/lib/servicios/consultas";
 import { etiquetasTipo } from "@/lib/utilidades/etiquetas";
 import type { Recomendacion } from "@/types/gestion";
+
+const opcionesEstado = { pendiente: "Pendientes", aprobada: "Aprobadas", rechazada: "Rechazadas" };
 
 /** Acciones sugeridas que esperan una decisión, o ya decididas. */
 export default function PaginaRecomendaciones() {
@@ -17,16 +19,16 @@ export default function PaginaRecomendaciones() {
   const consulta = useConsulta<Recomendacion[]>(`/api/recomendaciones?estado=${estado}&limite=${limite}`, 60);
   return (
     <>
-      <Encabezado titulo="Recomendaciones" detalle="La IA propone, tú decides. Ninguna acción se ejecuta sola." />
-      <select aria-label="Estado" value={estado} onChange={(e) => setEstado(e.target.value)} className={`${clasesControl} mb-4 sm:max-w-xs`}>
-        <option value="pendiente">Por decidir</option>
-        <option value="aprobada">Aprobadas</option>
-        <option value="rechazada">Rechazadas</option>
-      </select>
+      <Encabezado titulo="Por decidir" detalle="Acciones sugeridas que esperan tu decisión. Ninguna se ejecuta sola." />
+      <div className="mb-5">
+        <Fichas nombre="Estado" opciones={opcionesEstado} valor={estado} alCambiar={setEstado} />
+      </div>
       <Contenido consulta={consulta}>
         {(recomendaciones) =>
           recomendaciones.length === 0 ? (
-            <SinResultados>No hay recomendaciones en este estado.</SinResultados>
+            <SinResultados icono="decisiones" titulo={estado === "pendiente" ? "No tienes decisiones pendientes" : "No hay acciones aquí"}>
+              Al analizar una incidencia, la acción sugerida llega a esta lista.
+            </SinResultados>
           ) : (
             <div className="space-y-4">
               {recomendaciones.map((recomendacion) => (

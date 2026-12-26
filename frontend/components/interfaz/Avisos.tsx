@@ -7,6 +7,7 @@ import { useConsulta } from "@/lib/servicios/consultas";
 import { useCerrarConEscape } from "@/lib/utilidades/escape";
 import { formatearAntiguedad } from "@/lib/utilidades/formato";
 import type { Notificacion } from "@/types/gestion";
+import { Icono } from "./Icono";
 
 /** Campana con los avisos que entrega n8n. Se actualiza cada minuto. */
 export function Avisos() {
@@ -35,19 +36,17 @@ export function Avisos() {
         onClick={alternar}
         aria-expanded={abierto}
         aria-label={sinLeer ? `Avisos: ${sinLeer} sin leer` : "Avisos"}
-        className="relative grid size-12 place-items-center rounded-xl border border-borde bg-superficie"
+        className="relative grid size-12 place-items-center rounded-full bg-superficie hover:bg-borde"
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Zm4 5h4" />
-        </svg>
+        <Icono nombre="campana" />
         {sinLeer > 0 && (
-          <span aria-hidden className="absolute -top-1 -right-1 grid min-w-6 place-items-center rounded-full bg-critica px-1 text-sm font-semibold text-white">
+          <span aria-hidden className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-critica px-1.5 text-xs font-semibold text-white">
             {sinLeer}
           </span>
         )}
       </button>
       {abierto && (
-        <div className="absolute right-0 z-20 mt-2 max-h-[65vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-borde bg-superficie shadow-lg">
+        <div className="absolute right-0 z-20 mt-2 max-h-[65vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl bg-superficie shadow-xl">
           {avisos.length === 0 && <p className="p-5 text-tinta-suave">Todavía no hay avisos.</p>}
           <ul className="divide-y divide-borde">
             {avisos.map((aviso) => (

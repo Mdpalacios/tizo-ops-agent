@@ -43,5 +43,5 @@ def analizar_caso(contexto: ContextoCaso) -> ResultadoAnalisis:
             registro.warning("Respuesta descartada: %s", error)
             correccion = f"\n\nTu respuesta anterior se descartó. {error}. Usa solo datos del JSON."
     raise ServicioIaNoDisponible(
-        "La IA mencionó datos que no están en los registros y se descartó su respuesta. Intenta de nuevo."
+        "El análisis citó datos que no están en los registros y se descartó. Intenta de nuevo."
     )

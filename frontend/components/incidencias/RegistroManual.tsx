@@ -11,7 +11,7 @@ import type { Incidencia } from "@/types/gestion";
 import type { NivelPrioridad, TipoIncidencia } from "@/types/operacion";
 import { CamposClasificacion } from "./CamposClasificacion";
 
-/** Registra una incidencia sin IA, con lo que ya se haya escrito en la captura. */
+/** Registra una incidencia sin analizarla, con lo que ya se haya escrito en la captura. */
 export function RegistroManual({ codigoInicial, descripcionInicial }: { codigoInicial: string; descripcionInicial: string }) {
   const enrutador = useRouter();
   const actualizarTodo = useActualizarTodo();
@@ -50,13 +50,13 @@ export function RegistroManual({ codigoInicial, descripcionInicial }: { codigoIn
 
   if (!abierto) {
     return (
-      <Boton variante="texto" onClick={abrir}>
-        Registrar sin IA
+      <Boton variante="texto" onClick={abrir} className="w-full">
+        Registrar sin análisis
       </Boton>
     );
   }
   return (
-    <Bloque titulo="Registrar sin IA">
+    <Bloque titulo="Registrar sin análisis">
       <div className="space-y-4">
         <Campo etiqueta="Código de orden (opcional)">
           <input value={codigo} onChange={(e) => setCodigo(e.target.value)} maxLength={20} placeholder="TZ-1024" autoCapitalize="characters" autoComplete="off" className={clasesControl} />

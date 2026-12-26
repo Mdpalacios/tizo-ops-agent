@@ -17,7 +17,7 @@ function ListaDatos({ titulo, elementos }: { titulo: string; elementos: string[]
 }
 
 /**
- * Análisis de la IA. Separa lo verificado, que viene de los registros, de lo
+ * Análisis de un caso. Separa lo verificado, que viene de los registros, de lo
  * reportado, que nadie ha comprobado.
  */
 export function VistaAnalisis({ analisis }: { analisis: Analisis }) {
@@ -40,8 +40,8 @@ export function VistaAnalisis({ analisis }: { analisis: Analisis }) {
         <p className="mt-2 max-w-prose whitespace-pre-line">{resultado.analisis}</p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-3 rounded-xl bg-marca-clara p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-3 rounded-2xl bg-exito-clara p-4">
           <ListaDatos titulo="Verificado en los registros" elementos={(citados.length ? citados : restantes).map((h) => h.texto)} />
           {citados.length > 0 && restantes.length > 0 && (
             <details>
@@ -54,7 +54,7 @@ export function VistaAnalisis({ analisis }: { analisis: Analisis }) {
             </details>
           )}
         </div>
-        <div className="space-y-3 rounded-xl border border-dashed border-tinta-suave/50 p-4">
+        <div className="space-y-3 rounded-2xl border border-dashed border-tinta-suave/50 p-4">
           <ListaDatos titulo="Reportado, sin verificar" elementos={resultado.informacionReportada.length ? resultado.informacionReportada : ["Nadie reportó información adicional."]} />
         </div>
       </div>
@@ -66,7 +66,7 @@ export function VistaAnalisis({ analisis }: { analisis: Analisis }) {
         <p className="mt-1 max-w-prose">{resultado.justificacion}</p>
       </div>
       <p className="text-sm text-tinta-suave">
-        Confianza estimada por la IA: {Math.round(resultado.nivelConfianza * 100)} %. Modelo {analisis.modeloUtilizado}.
+        Confianza estimada: {Math.round(resultado.nivelConfianza * 100)} %
       </p>
     </div>
   );

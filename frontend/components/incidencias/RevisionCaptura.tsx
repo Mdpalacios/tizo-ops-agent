@@ -8,7 +8,7 @@ import { useBorrador } from "@/lib/utilidades/borrador";
 import { etiquetar } from "@/lib/utilidades/etiquetas";
 import type { Analisis, Captura, DatosFotografia } from "@/types/gestion";
 
-/** Lo que el modelo de visión leyó en la fotografía. */
+/** Lo que se leyó en la fotografía. */
 function LecturaFotografia({ datos }: { datos: DatosFotografia }) {
   const campos = [
     ["Tipo", etiquetar(datos.tipo_documento)],
@@ -32,7 +32,7 @@ function LecturaFotografia({ datos }: { datos: DatosFotografia }) {
       {datos.texto_extraido && (
         <details>
           <summary className="cursor-pointer py-1 font-medium text-marca">Ver el texto completo</summary>
-          <p className="mt-1 rounded-xl bg-fondo p-3 whitespace-pre-line break-words">{datos.texto_extraido}</p>
+          <p className="mt-1 rounded-2xl bg-fondo p-3 whitespace-pre-line break-words">{datos.texto_extraido}</p>
         </details>
       )}
     </div>
@@ -86,13 +86,13 @@ export function RevisionCaptura({ captura, alAnalizar }: Propiedades) {
         </div>
       </Bloque>
       {captura.datosFotografia && (
-        <Bloque titulo="Lectura de la fotografía">
+        <Bloque titulo="Lo que se lee en la foto">
           <LecturaFotografia datos={captura.datosFotografia} />
         </Bloque>
       )}
       {mensajeError && <Aviso tono="error">{mensajeError}</Aviso>}
       <Boton ocupado={ocupado} onClick={analizar} className="w-full">
-        {ocupado ? "Comparando con los registros…" : "Analizar con IA"}
+        {ocupado ? "Comparando con los registros…" : "Analizar caso"}
       </Boton>
     </div>
   );

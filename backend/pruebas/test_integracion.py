@@ -98,14 +98,15 @@ def test_ordenes_y_alertas(api, analista):
     assert alertas == {
         "TZ-1024": ["orden_sin_repartidor"], "TZ-1025": ["entrega_retrasada"],
         "TZ-1026": ["pago_pendiente"], "TZ-1028": ["pago_inconsistente"],
+        "TZ-1032": ["entrega_sin_actualizacion"], "TZ-1033": ["entrega_retrasada"],
     }
     assert ordenes["TZ-1024"]["montoTotal"] == "1250.00"
     assert api.get("/api/ordenes/TZ-9999", headers=analista).status_code == 404
-    assert len(api.get("/api/ordenes?pais=Guatemala", headers=analista).json()) == 4
+    assert {(o["comercio"]["pais"], o["moneda"]) for o in ordenes.values()} == {("Nicaragua", "NIO")}
 
 
 def test_deteccion_no_duplica_y_permite_analizar(api, doble, analista):
-    assert api.post("/api/incidencias/detectar", headers=analista).json()["incidenciasCreadas"] == 4
+    assert api.post("/api/incidencias/detectar", headers=analista).json()["incidenciasCreadas"] == 6
     assert api.post("/api/incidencias/detectar", headers=analista).json()["incidenciasCreadas"] == 0
     urgente = api.get("/api/incidencias", headers=analista).json()[0]
     doble.analisis = [{**ANALISIS, "tipo_incidencia": urgente["tipoIncidencia"]}]
@@ -113,7 +114,7 @@ def test_deteccion_no_duplica_y_permite_analizar(api, doble, analista):
     detalle = api.get(f"/api/incidencias/{urgente['id']}", headers=analista).json()
     assert detalle["recomendaciones"][0]["estadoRecomendacion"] == "pendiente"
     indicadores = api.get("/api/indicadores", headers=analista).json()
-    assert indicadores["incidenciasAbiertas"] == 4
+    assert indicadores["incidenciasAbiertas"] == 6
     assert indicadores["recomendacionesPendientes"] == 1
 
 
@@ -138,7 +139,7 @@ def test_respuesta_con_orden_inventada_se_reintenta(api, doble, analista):
 def test_fallo_de_gemini_se_puede_reintentar(api, doble, analista, foto_jpg):
     doble.codigo_http = 401
     respuesta = capturar(api, analista, foto_jpg)
-    assert respuesta.status_code == 502 and "clave de Gemini" in respuesta.json()["mensaje"]
+    assert respuesta.status_code == 502 and "rechazó su clave" in respuesta.json()["mensaje"]
     doble.codigo_http = 200
     assert capturar(api, analista, foto_jpg).json()["estadoCaptura"] == "procesada"
 
@@ -182,7 +183,7 @@ def test_flujos_de_n8n(api, doble, analista, foto_jpg):
     assert api.post(f"{ruta}/avisos/recordatorio", headers=N8N).json() == {"entregado": True}
     assert api.post(f"{ruta}/avisos/recordatorio", headers=N8N).json() == {"entregado": False}
     assert api.get("/api/automatizaciones/incidencias-sin-actualizacion", headers=N8N).json() == []
-    assert api.post("/api/automatizaciones/deteccion", headers=N8N).json()["incidenciasCreadas"] == 4
+    assert api.post("/api/automatizaciones/deteccion", headers=N8N).json()["incidenciasCreadas"] == 6
     assert api.post("/api/automatizaciones/resumen", headers=N8N).json()["titular"]
     # La primera pasada limpia los archivos huérfanos de pruebas anteriores; la segunda no encuentra nada.
     api.post("/api/automatizaciones/retencion", headers=N8N)
@@ -231,4 +232,4 @@ def test_busqueda_y_limite_de_ordenes(api, analista):
     assert buscar("busqueda=1024") == ["TZ-1024"]
     assert set(buscar("busqueda=electro")) == {"TZ-1025", "TZ-1029"}
     assert buscar("busqueda=%28%29") == []
-    assert buscar("limite=1") == ["TZ-1028"]
+    assert buscar("limite=1") == ["TZ-1033"]

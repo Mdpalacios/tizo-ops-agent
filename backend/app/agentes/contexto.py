@@ -63,7 +63,7 @@ def _hora(momento: datetime | None) -> str:
 def describir_orden(orden: Orden, incidencias_abiertas: list[str], ahora: datetime) -> list[HechoVerificado]:
     """Redacta los hechos verificados de una orden, sin intervención de la IA."""
     textos = [
-        f"Hora actual: {_hora(ahora)} (Nicaragua y Guatemala).",
+        f"Hora actual: {_hora(ahora)} (hora de Nicaragua).",
         f"La orden {orden.codigo_orden} existe. Pedido: {orden.resumen_pedido}. "
         f"Creada: {_hora(orden.fecha_creacion)}.",
         f"Comercio: {orden.comercio.nombre_comercio}, {orden.comercio.ciudad}, {orden.comercio.pais}. "

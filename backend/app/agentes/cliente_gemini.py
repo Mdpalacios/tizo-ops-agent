@@ -32,21 +32,21 @@ def obtener_cliente() -> genai.Client:
 
 
 def traducir_error(error: Exception) -> ServicioIaNoDisponible:
-    """Convierte un fallo de Gemini en un mensaje útil, sin exponer detalles."""
+    """Convierte un fallo de Gemini en un mensaje útil, sin nombrar al proveedor."""
     registro.error("Fallo de Gemini: %s: %s", type(error).__name__, error)
     if not isinstance(error, errors.APIError):
-        return ServicioIaNoDisponible("No se pudo conectar con Gemini. Intenta de nuevo.")
+        return ServicioIaNoDisponible("No se pudo conectar con el servicio de análisis. Intenta de nuevo.")
     if error.code in (401, 403) or "API_KEY_INVALID" in str(error):
-        return ServicioIaNoDisponible("La clave de Gemini no es válida. Revisa la configuración del servidor.")
+        return ServicioIaNoDisponible("El servicio de análisis rechazó su clave. Revisa la configuración del servidor.")
     if error.code == 402:
-        return ServicioIaNoDisponible("La cuenta de Gemini no tiene saldo. Revisa la facturación en Google AI Studio.")
+        return ServicioIaNoDisponible("El servicio de análisis no tiene saldo. Avisa a quien administra la aplicación.")
     if error.code == 404:
-        return ServicioIaNoDisponible("El modelo de Gemini configurado no está disponible para esta cuenta.")
+        return ServicioIaNoDisponible("El servicio de análisis no está bien configurado. Avisa a quien lo administra.")
     if error.code == 429:
         return ServicioIaNoDisponible(
-            "Gemini alcanzó su límite de uso. Espera un minuto; si continúa, se agotó la cuota del día."
+            "Se alcanzó el límite de análisis. Espera un minuto; si continúa, se agotó la cuota del día."
         )
-    return ServicioIaNoDisponible("Gemini no pudo procesar la solicitud. Intenta de nuevo.")
+    return ServicioIaNoDisponible("No se pudo procesar la solicitud. Intenta de nuevo.")
 
 
 def generar(
@@ -67,7 +67,7 @@ def generar(
     motivo = respuesta.candidates[0].finish_reason if respuesta.candidates else "solicitud bloqueada"
     if motivo != types.FinishReason.STOP:
         registro.error("Gemini no terminó su respuesta. Motivo: %s", motivo)
-        raise ServicioIaNoDisponible("La IA no pudo analizar este contenido. Intenta de nuevo.")
+        raise ServicioIaNoDisponible("No se pudo analizar este contenido. Intenta de nuevo.")
     return respuesta
 
 
@@ -87,4 +87,4 @@ def pedir_estructurado(
         return contrato.model_validate_json(respuesta.text or "")
     except ValidationError as error:
         registro.error("Respuesta fuera de contrato (%s): %s", contrato.__name__, error)
-        raise ServicioIaNoDisponible("La IA devolvió un resultado incompleto. Intenta de nuevo.") from error
+        raise ServicioIaNoDisponible("El análisis quedó incompleto. Intenta de nuevo.") from error

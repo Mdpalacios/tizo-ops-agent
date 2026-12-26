@@ -125,7 +125,7 @@ def responder_consulta(mensajes: list[MensajeConversacion]) -> RespuestaAsistent
         if not llamadas:
             texto = (respuesta.text or "").strip()
             if not texto:
-                raise ServicioIaNoDisponible("La IA no generó una respuesta. Intenta de nuevo.")
+                raise ServicioIaNoDisponible("No se generó una respuesta. Intenta de nuevo.")
             return RespuestaAsistente(texto=texto, consultas_realizadas=list(dict.fromkeys(consultas)))
         # El contenido se devuelve completo: incluye la firma del razonamiento.
         conversacion.append(respuesta.candidates[0].content)

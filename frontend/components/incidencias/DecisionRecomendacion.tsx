@@ -15,7 +15,7 @@ function MensajeSugerido({ recomendacion }: { recomendacion: Recomendacion }) {
   if (!recomendacion.mensajeSugerido) return null;
   const destinatario = recomendacion.destinatarioMensaje;
   return (
-    <div className="rounded-xl bg-fondo p-4">
+    <div className="rounded-2xl bg-fondo p-4">
       <p className="text-sm text-tinta-suave">
         Mensaje sugerido{destinatario && ` · ${etiquetar(destinatario)}`}
       </p>
@@ -36,7 +36,7 @@ function MensajeSugerido({ recomendacion }: { recomendacion: Recomendacion }) {
   );
 }
 
-/** Acción propuesta por la IA y la decisión de una persona sobre ella. */
+/** Acción sugerida y la decisión de una persona sobre ella. */
 export function DecisionRecomendacion({ recomendacion }: { recomendacion: Recomendacion }) {
   const actualizarTodo = useActualizarTodo();
   const { data: perfil } = usePerfil();

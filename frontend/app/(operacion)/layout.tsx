@@ -17,12 +17,12 @@ function ZonaPrivada({ children }: { children: ReactNode }) {
   return (
     <>
       {consulta.data && <Navegacion perfil={consulta.data} />}
-      <div className="mx-auto max-w-5xl px-4 pt-4 pb-28 lg:ml-60 lg:px-8 lg:pb-12">
-        <div className="mb-4 flex items-center justify-between gap-3 lg:justify-end">
-          <p className="text-lg font-bold tracking-tight text-marca lg:hidden">Tizo Ops Agent</p>
+      <div className="px-4 pt-3 pb-32 lg:pl-72 lg:pr-8 lg:pb-12">
+        <div className="mx-auto mb-3 flex max-w-5xl items-center justify-between gap-3 lg:justify-end">
+          <p className="text-xl font-bold tracking-tight lg:hidden">Tizo Ops</p>
           {consulta.data && <Avisos />}
         </div>
-        <main>
+        <main className="mx-auto max-w-5xl">
           <Contenido consulta={consulta}>{() => children}</Contenido>
           {consulta.error && !consulta.data && (
             <Boton variante="texto" onClick={() => obtenerSupabase().auth.signOut()}>
