@@ -25,7 +25,7 @@ WHERE c.es_demostracion AND NOT EXISTS (SELECT 1 FROM public.ordenes o WHERE o.c
 
 -- Comercios ficticios de Nicaragua.
 INSERT INTO public.comercios (codigo_comercio, nombre_comercio, pais, ciudad, es_demostracion) VALUES
-    ('COM-001', 'Bazar La Ceiba (demo)', 'Nicaragua', 'Managua', TRUE),
+    ('COM-001', 'Pulpería Doña Marta (demo)', 'Nicaragua', 'Managua', TRUE),
     ('COM-002', 'Electro Volcán (demo)', 'Nicaragua', 'León', TRUE),
     ('COM-003', 'Mercadito Los Mangos (demo)', 'Nicaragua', 'Masaya', TRUE),
     ('COM-004', 'Hogar El Malinche (demo)', 'Nicaragua', 'Granada', TRUE),
